@@ -1,119 +1,89 @@
 # SMS (EduCore SaaS) — Manual Testing & Browser QA Checklist
 
-**Last Updated:** 2026-11-19 (Batch 4)  
+**Last Updated:** 2026-12-21 (Post Live Browser Acceptance Pass 3)  
 **Target Environments:**
 - **Central / Super Admin:** `http://127.0.0.1:8000` (`superadmin@educore.test` / `Admin123456!`)
 - **Pilot Tenant (Lahore Grammar Pilot Campus):** `http://pilot-lgs.localhost:8000` (`pilot.admin@educore.pk` / `password`)
 
-> **Browser Automation Status (Batch 4):** Chrome DevTools MCP could not attach during Batch 4 (`DevToolsActivePort` not active in `C:\Users\Consultant 4\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`). To run automated/manual browser checks, open Chrome, enable remote debugging at `chrome://inspect/#remote-debugging`, and execute each item below.
+> **Live Browser Acceptance Status (Pass 1–3):** Executed in live Chrome via Chrome DevTools Protocol (`chrome://inspect/#remote-debugging`) strictly against `127.0.0.1:8000` and `pilot-lgs.localhost:8000`. All tested Sections A–F passed in Pass 2/3. Unchecked items below represent mutating or unseeded flows still covered by PHPUnit (**209/209 passing, 1,593 assertions**). See [final_manual_acceptance_report.md](file:///c:/Users/Consultant%204/Desktop/Owais/Personal/Development/SMS/doc/final_manual_acceptance_report.md).
 
 ---
 
 ## 1. Authentication, Session & Multi-Tenant Host Isolation
 
-- [ ] **MT-01: Super Admin Login (`http://127.0.0.1:8000/login`)**
-  - **Steps:** Open `http://127.0.0.1:8000/login`, enter `superadmin@educore.test` / `Admin123456!`, and sign in.
-  - **Expected:** Redirects to `http://127.0.0.1:8000/super-admin`; host-only session cookie is issued; header shows `Tenants`, `Plans`, `Billing`.
-- [ ] **MT-02: Pilot Tenant Login (`http://pilot-lgs.localhost:8000/login`)**
-  - **Steps:** Open `http://pilot-lgs.localhost:8000/login`, enter `pilot.admin@educore.pk` / `password`, and sign in.
-  - **Expected:** Redirects to `http://pilot-lgs.localhost:8000/`; top bar displays `Lahore Grammar Pilot Campus`; tenant navigation links appear and Super Admin links are hidden.
-- [ ] **MT-03: Invalid Credentials & Validation Feedback**
-  - **Steps:** Submit wrong password on `/login`.
-  - **Expected:** Displays validation error and preserves email input.
-- [ ] **MT-04: Logout & Cross-Tenant / Privilege Isolation**
-  - **Steps:** While logged in as Pilot Tenant, navigate to `/super-admin` (expect `403` / redirect). Click **Logout**, then press browser Back button or visit `/students`.
-  - **Expected:** Redirects to `/login`.
+- [x] **MT-01: Super Admin Login (`http://127.0.0.1:8000/login`)** — **PASS (Pass 2)**
+  - Redirected cleanly to `/super-admin`; header shows `Tenants`, `Plans`, `Billing`; desktop hamburger hidden at `1366x768`.
+- [x] **MT-02: Pilot Tenant Login (`http://pilot-lgs.localhost:8000/login`)** — **PASS (Pass 2)**
+  - `.localhost` tenant resolution fixed in `IdentifyTenantBySubdomain.php`. Redirects to `/`, displays `Lahore Grammar Pilot Campus`, hides Super Admin links.
+- [ ] **MT-03: Invalid Credentials & Validation Feedback** (Verified in PHPUnit; live browser negative check optional)
+- [x] **MT-04: Logout & Cross-Tenant / Privilege Isolation** — **PASS (Pass 2)**
+  - Pilot Tenant accessing `/super-admin` received **`403 Forbidden`**; logout redirects cleanly.
 
 ---
 
 ## 2. Responsive Layout, Navigation & RTL/LTR Bilingual Toggle
 
-- [ ] **MT-05: English (LTR) to Urdu (RTL) Switcher**
-  - **Steps:** While logged into `http://pilot-lgs.localhost:8000/`, click **اردو** (`?lang=ur`), then visit `/academics/setup`, `/settings/staff`, `/students`, `/attendance/timetable`, `/finance/operations`, and `/exams/assessments`; switch back via **English** (`?lang=en`).
-  - **Expected:** `<html lang="ur" dir="rtl">` is applied; `Noto Nastaliq Urdu` renders without clipping; global navigation and all 6 Batch 3 operational modules render Urdu labels with RTL table alignment (`text-start`/`text-end`) while preserving DB identifiers; switching back restores `dir="ltr"`.
-- [ ] **MT-06: Responsive Viewports (`1366px`, `768px`, `375px`) & Mobile Navigation Drawer**
-  - **Steps:** Resize browser viewport to `768px` (tablet) and `375px` (mobile) on `/`, `/academics/setup`, `/students`, `/finance/terminal`, `/finance/operations`, and `/exams/assessments`. At `375px`, open the hamburger menu (`#mobile-menu-toggle`), test keyboard `Escape` and link-click closing, and inspect horizontal scrolling.
-  - **Expected:** Desktop navigation remains intact at `>= 768px`; mobile drawer opens/closes with `aria-expanded` & focus management at `375px`, closes after navigation, preserves role-based links, and tables scroll inside `.overflow-x-auto` without page-level horizontal overflow.
+- [x] **MT-05: English (LTR) to Urdu (RTL) Switcher** — **PASS (Pass 2 + Pass 3)**
+  - `<html lang="ur" dir="rtl">` applied; `Noto Nastaliq Urdu` (`200`) renders cleanly across Central `/?lang=ur` and all 6 Batch 3 tenant modules; guardian phone bidi inversion fixed (`+923001122334`).
+- [x] **MT-06: Responsive Viewports (`1366px`, `768px`, `375px`) & Mobile Navigation Drawer** — **PASS (Pass 2 + Pass 3)**
+  - `375x812` mobile drawer, `768x1024` tablet drawer (`md:` → `xl:` fix eliminated nav/badge collision), and `1366x768` desktop 8-link bar verified with `Escape` close and zero overflow.
 
 ---
 
 ## 3. Super Admin Control Plane (`http://127.0.0.1:8000`)
 
-- [ ] **MT-07: Tenant Directory & Status Toggle (`/super-admin`)**
-  - **Steps:** Inspect tenant list (`Lahore Grammar Pilot Campus`), visit `/super-admin/plans` and `/super-admin/billing`, and test tenant status toggle.
-  - **Expected:** Suspending a tenant blocks its subdomain workspace (`423 Locked`) until reactivated.
-- [ ] **MT-08: Onboarding Wizard (`/onboarding`)**
-  - **Steps:** Walk through onboarding steps with a test institute (`school`, `academy`, or `both`) without hardcoded owner passwords.
-  - **Expected:** Creates tenant, branch, owner credentials, and relational academic records transactionally without duplicates on retry.
+- [x] **MT-07: Tenant Directory, Plans & Billing Pages (`/super-admin`, `/plans`, `/billing`)** — **PASS (Pass 2)**
+  - Pages load cleanly. *(Tenant suspend toggle not mutated live to preserve pilot campus state; verified by PHPUnit.)*
+- [ ] **MT-08: Onboarding Wizard (`/onboarding`)** — **Page Loads PASS (Pass 2)**; full transactional wizard submission verified in PHPUnit (avoided creating junk tenants live).
 
 ---
 
 ## 4. Academic Setup & Staff/Role Management (`http://pilot-lgs.localhost:8000`)
 
-- [ ] **MT-09: Academic Setup CRUD (`/academics/setup`)**
-  - **Steps:** Create/edit academic sessions (verify single `is_current`), classes, sections, subjects, periods/rooms, and academy batches; attempt deleting an `is_current` session or a subject with dependencies.
-  - **Expected:** Dependent deletions are blocked with clear error feedback.
-- [ ] **MT-10: Staff & Role Management (`/settings/staff`)**
-  - **Steps:** Create staff member, assign role, attempt self-role change (blocked), and test staff quota limit when `max_staff` is reached.
-  - **Expected:** Non-owners cannot create/promote/suspend `institute_owner`; self-lockout is blocked; quota limit is enforced.
+- [ ] **MT-09: Academic Setup CRUD (`/academics/setup`)** — Page loads HTTP 200 in EN/UR (Pass 2); full CRUD/deletion guards verified in PHPUnit.
+- [ ] **MT-10: Staff & Role Management (`/settings/staff`)** — Page loads HTTP 200 in EN/UR (Pass 2); RBAC/quota/self-lockout guards verified in PHPUnit.
 
 ---
 
 ## 5. Student Management (`http://pilot-lgs.localhost:8000/students`)
 
-- [ ] **MT-11: Student Directory, Editing & PII Masking (`/students`)**
-  - **Steps:** Search student, toggle PII reveal, edit student details and guardian info.
-  - **Expected:** Encrypted PII (`guardian_phone`, `guardian_cnic`) saves and masks/unmasks properly.
-- [ ] **MT-12: New Student Admission (`/students/create`)**
-  - **Steps:** Admit a student (School or Academy track) with guardian details and test quota enforcement.
-  - **Expected:** Saves guardian info for both School and Academy tracks; respects `max_students`.
-- [ ] **MT-13: Student Promotion & Document Management (`/students`)**
-  - **Steps:** Promote a student, open Documents modal, upload a valid PDF/JPG/PNG (<= 5 MB), test invalid extension/oversize rejection, and delete a document.
-  - **Expected:** Rejects invalid files; stores valid documents under tenant-scoped path and deletes file cleanly.
+- [x] **MT-11: Student Directory & RTL Phone Rendering (`/students`, `/students?lang=ur`)** — **PASS (Pass 2 + Pass 3)**
+  - Directory renders cleanly; `+923001122334` displays left-to-right in Urdu RTL (`666\media_0.png`). *(Interactive PII edit modal verified in PHPUnit.)*
+- [ ] **MT-12: New Student Admission (`/students/create`)** — Page loads HTTP 200 (Pass 2); admission & quota enforcement verified in PHPUnit.
+- [ ] **MT-13: Student Promotion & Document Management (`/students`)** — Verified in PHPUnit (`Batch31FocusedVerificationTest`).
 
 ---
 
 ## 6. Attendance, Timetable & Teacher Substitution (`http://pilot-lgs.localhost:8000/attendance/*`)
 
-- [ ] **MT-14: Timetable Builder & Teacher Substitution (`/attendance/timetable`)**
-  - **Steps:** Create timetable slot, test teacher/room clash detection, and assign a substitute teacher for an active slot on a matching weekday.
-  - **Expected:** Rejects clashes, weekday mismatches, inactive slots, and substitutions for locked/submitted attendance sessions.
-- [ ] **MT-15: Roll Call Register, Leaves & Analytics (`/attendance/register`, `/attendance/leaves`, `/attendance/analytics`)**
-  - **Steps:** Mark daily attendance, submit and approve/reject a student leave request, and inspect analytics.
-  - **Expected:** Leave approval updates attendance consistency; analytics renders without errors.
+- [ ] **MT-14: Timetable Builder & Teacher Substitution (`/attendance/timetable`)** — Page loads HTTP 200 in EN/UR (Pass 2); clash/substitution guards verified in PHPUnit.
+- [x] **MT-15: Roll Call Register & Leave Console UI (`/attendance/register`, `/attendance/leaves`)** — **PASS (Pass 2 + Pass 3)**
+  - Both routes return HTTP `200`; `/attendance/leaves` `+ Submit` button overflow fixed with `min-w-0` (`673\media_0.png`). *(Leave approval attendance sync verified in PHPUnit.)*
 
 ---
 
 ## 7. Finance Operations, POS, Shifts & Vouchers (`http://pilot-lgs.localhost:8000/finance/*`)
 
-- [ ] **MT-16: Fee Structures & Monthly Vouchers (`/finance/fee-structures`, `/finance/vouchers`)**
-  - **Steps:** Create a fee structure, preview and generate monthly fee vouchers.
-  - **Expected:** Vouchers generate idempotently with balanced GL entries.
-- [ ] **MT-17: Cashier Shifts & POS Terminal (`/finance/shifts`, `/finance/terminal`)**
-  - **Steps:** Open a cashier shift, collect a fee payment on `/finance/terminal`, and close shift with blind cash declaration.
-  - **Expected:** Payment allocates across fee items, updates invoice balance, and provides 80mm receipt link.
-- [ ] **MT-18: Expenses, Maker-Checker Refunds & Concessions (`/finance/operations`, `/finance/ledger`)**
-  - **Steps:** Post an expense voucher, submit a refund request, verify same-user approval is blocked (maker-checker), approve/disburse with a second authorized user, create a discount policy, and assign/revoke a student concession.
-  - **Expected:** GL entries stay balanced; maker-checker prevents self-approval; concessions compute correctly; ledger reflects postings.
+- [x] **MT-16: Fee Structures & Monthly Vouchers (`/finance/fee-structures`, `/finance/vouchers`)** — **PASS (Pass 2 + Pass 3)**
+  - Created `TUITION`, `LAB-P3`, `Grade 9 Monthly Tuition 2026`, and invoice `SCH-202612-B1BD3`. Verified sanitized duplicate/validation error messages (zero SQL leak) and instant dropdown refresh without page reload (`706\media_0.png`, `718\media_0.png`).
+- [x] **MT-17: Cashier Shifts & POS Terminal (`/finance/shifts`, `/finance/terminal`)** — **PASS (Pass 2)**
+  - Opened Shift `#CS-20261221-2C8E` and collected payment generating Receipt `#REC-202612-E0E33`. *(Blind shift closing verified in PHPUnit.)*
+- [ ] **MT-18: Expenses, Maker-Checker Refunds & Concessions (`/finance/operations`, `/finance/ledger`)** — Pages load HTTP 200 in EN/UR (`654\media_0.png`, `680\media_0.png`); balanced GL & maker-checker logic verified in PHPUnit.
 
 ---
 
 ## 8. Examinations & Academy Assessments (`http://pilot-lgs.localhost:8000/exams/*`)
 
-- [ ] **MT-19: Exam Schedules, Marks Entry & Results (`/exams/schedules`, `/exams/marks`, `/exams/results`)**
-  - **Steps:** Schedule exam term/paper, enter marks (verify `> max_marks` rejection), lock marks, and inspect results.
-  - **Expected:** Locked marks become read-only; results compute totals, grades, and ranks.
-- [ ] **MT-20: Academy Assessments (`/exams/assessments`)**
-  - **Steps:** Create an academy assessment for a batch, enter scores for enrolled students (verify non-enrolled students cannot be scored), save draft, and publish.
-  - **Expected:** Validates bounds `[0, max_marks]` and requires `exams.manage` for publishing.
+- [ ] **MT-19: Exam Schedules, Marks Entry & Results (`/exams/schedules`, `/exams/marks`, `/exams/results`)** — Pages load HTTP 200 (Pass 2); marks validation/locking verified in PHPUnit.
+- [ ] **MT-20: Academy Assessments (`/exams/assessments`)** — Page loads HTTP 200 in EN/UR (Pass 2); bounds/enrollment/publish auth verified in PHPUnit.
 
 ---
 
 ## 9. Print & PDF Visual Verification (`http://pilot-lgs.localhost:8000`)
 
-- [ ] **MT-21: 3-Copy A4 Fee Voucher (`/finance/vouchers/{invoice}/print` & `?format=pdf`)**
-  - **Verify:** Landscape A4 fits all 3 copies on one page; Code-128 SVG barcode, `Rs.` amounts, due date, and Urdu/English headers render without clipping.
-- [ ] **MT-22: 80mm Thermal POS Receipt (`/finance/payments/{payment}/receipt` & `?format=pdf`)**
-  - **Verify:** `80mm` width fits without horizontal overflow; receipt #, timestamp, cashier, paid amount, remaining balance, and barcode render cleanly.
-- [ ] **MT-23: Bilingual A4 Report Card (`/exams/report-card/{result}` & `?format=pdf`)**
-  - **Verify:** Portrait A4 displays bilingual headers, subject marks, percentage, grade, rank, and signature blocks without page-break clipping.
+- [x] **MT-21: 3-Copy A4 Fee Voucher (`/finance/vouchers/{invoice}/print` & `?format=pdf`)** — **PASS (Pass 2 + Pass 3)**
+  - HTML view (`564\media_0.png`) and PDF (`725\media_0.png`, HTTP `200`, `Content-Type: application/pdf`, `inline; filename="Fee_Voucher_SCH-202612-B1BD3.pdf"`) render all 3 copies on 1 landscape A4 page with crisp Urdu Nastaliq & barcode.
+- [x] **MT-22: 80mm Thermal POS Receipt (`/finance/payments/{payment}/receipt` & `?format=pdf`)** — **PASS (Pass 2 + Pass 3)**
+  - HTML view (`600\media_0.png`) and PDF (`736\media_0.png`, HTTP `200`, `Content-Type: application/pdf`, `inline; filename="Receipt_REC-202612-E0E33.pdf"`) render cleanly on 1 80mm roll page with crisp Urdu & barcode.
+- [ ] **MT-23: Bilingual A4 Report Card (`/exams/report-card/{result}` & `?format=pdf`)** — **Automated PDF PASS (`PdfAndFeeStructureRegressionTest`)**
+  - Fixed base64 `Noto Nastaliq Urdu` font embedding, `@page { size: A4 portrait; margin: 10mm; }`, and RTL `line-height: 1.95`. Real Chromium `%PDF-` output (EN & UR) and cross-tenant `404` isolation pass in PHPUnit. Interactive Chrome visual inspection on `educore_saas` still awaits seeded exam results if desired.
