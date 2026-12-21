@@ -26,6 +26,12 @@ class BrowsershotDriver implements PdfGeneratorInterface
             return $this->resolvedBinary;
         }
 
+        $envBinary = env('CHROMIUM_BINARY');
+        if (is_string($envBinary) && trim($envBinary) !== '' && file_exists(trim($envBinary))) {
+            $this->resolvedBinary = trim($envBinary);
+            return $this->resolvedBinary;
+        }
+
         $candidates = [
             'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
             'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
@@ -142,20 +148,30 @@ class BrowsershotDriver implements PdfGeneratorInterface
 
         file_put_contents($htmlFile, $html);
 
+        $normalizedHtmlPath = str_replace('\\', '/', $htmlFile);
+        $fileUrl = 'file://' . (str_starts_with($normalizedHtmlPath, '/') ? '' : '/') . $normalizedHtmlPath;
+
+        $commonFlags = [
+            $binary,
+            '--headless=new',
+            '--disable-gpu',
+            '--user-data-dir=' . $profileDir,
+            '--no-first-run',
+            '--no-default-browser-check',
+            '--disable-crash-reporter',
+            '--allow-file-access-from-files',
+        ];
+        if (filter_var(env('CHROMIUM_NO_SANDBOX', false), FILTER_VALIDATE_BOOLEAN)) {
+            $commonFlags[] = '--no-sandbox';
+            $commonFlags[] = '--disable-dev-shm-usage';
+        }
+
         try {
-            $command = [
-                $binary,
-                '--headless=new',
-                '--disable-gpu',
-                '--user-data-dir=' . $profileDir,
-                '--no-first-run',
-                '--no-default-browser-check',
-                '--disable-crash-reporter',
-                '--allow-file-access-from-files',
+            $command = array_merge($commonFlags, [
                 '--no-pdf-header-footer',
                 '--print-to-pdf=' . $pdfFile,
-                'file:///' . str_replace('\\', '/', $htmlFile),
-            ];
+                $fileUrl,
+            ]);
 
             // Process execution with timeout
             $process = new Process($command);
@@ -177,19 +193,11 @@ class BrowsershotDriver implements PdfGeneratorInterface
                 $width = $options['screenshot_width'] ?? 1400;
                 $height = $options['screenshot_height'] ?? 900;
 
-                $screenCmd = [
-                    $binary,
-                    '--headless=new',
-                    '--disable-gpu',
-                    '--user-data-dir=' . $profileDir,
-                    '--no-first-run',
-                    '--no-default-browser-check',
-                    '--disable-crash-reporter',
-                    '--allow-file-access-from-files',
+                $screenCmd = array_merge($commonFlags, [
                     '--window-size=' . $width . ',' . $height,
                     '--screenshot=' . $screenshotFile,
-                    'file:///' . str_replace('\\', '/', $htmlFile),
-                ];
+                    $fileUrl,
+                ]);
 
                 $screenProc = new Process($screenCmd);
                 $screenProc->setTimeout(15);

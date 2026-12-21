@@ -118,4 +118,30 @@ class LandingPageTest extends TestCase
         $authResp->assertSee('Beacon Pilot Academy');
         $authResp->assertSee('/finance/terminal', false);
     }
+
+    public function test_nested_subdomain_base_domain_resolves_central_and_tenant_portals(): void
+    {
+        config()->set('app.base_domain', 'sms.jwonders.com');
+
+        app(TenantProvisioningService::class)->provision([
+            'name' => 'J Wonders Pilot Academy',
+            'slug' => 'pilot-jw',
+            'type' => 'hybrid',
+            'owner_name' => 'JW Owner',
+            'owner_email' => 'owner@pilot-jw.test',
+            'owner_password' => 'StrongPass123!',
+        ]);
+
+        // Central platform domain renders EduCore SaaS marketing landing page
+        $central = $this->get('http://sms.jwonders.com/');
+        $central->assertOk();
+        $central->assertSee(__('sms.landing.platform.hero_title', [], 'en'));
+        $central->assertDontSee('J Wonders Pilot Academy');
+
+        // Nested tenant subdomain renders branded tenant portal
+        $tenantResp = $this->get('http://pilot-jw.sms.jwonders.com/');
+        $tenantResp->assertOk();
+        $tenantResp->assertSee('J Wonders Pilot Academy');
+        $tenantResp->assertSee(__('sms.landing.tenant.cta_login', [], 'en'));
+    }
 }
