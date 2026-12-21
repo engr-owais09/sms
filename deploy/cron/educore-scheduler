@@ -1,0 +1,17 @@
+# EduCore SaaS — Laravel Scheduler Cron
+# Install to: /etc/cron.d/educore-scheduler (permissions: 0644, owner: root:root)
+#
+# Runs the 4 scheduled Artisan tasks defined in routes/console.php:
+#   - 00:30 daily: educore:process-trial-expiry
+#   - 02:00 daily: educore:backup-database --retention-days=14
+#   - 03:00 daily: educore:verify-db-roles
+#   - 04:00 daily: educore:cleanup-exports --hours=24
+#
+# Note: When DB_CONNECTION=pgsql_app is set in .env, ensure off-host full pg_dump
+# backups also run with the educore_migrator role if RLS prevents educore_app
+# from reading cross-tenant rows globally.
+
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+
+* * * * * www-data cd /var/www/educore && /usr/bin/php artisan schedule:run >> /dev/null 2>&1
