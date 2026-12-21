@@ -3,6 +3,7 @@
 namespace App\Core\Printing\Drivers;
 
 use App\Core\Printing\Contracts\PdfGeneratorInterface;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
 use Symfony\Component\Process\Process;
 
@@ -134,67 +135,81 @@ class BrowsershotDriver implements PdfGeneratorInterface
         $id = uniqid('pdf_', true);
         $htmlFile = $tempDir . DIRECTORY_SEPARATOR . $id . '.html';
         $pdfFile = $tempDir . DIRECTORY_SEPARATOR . $id . '.pdf';
+        $profileDir = $tempDir . DIRECTORY_SEPARATOR . $id . '_profile';
+        if (!is_dir($profileDir)) {
+            mkdir($profileDir, 0755, true);
+        }
 
         file_put_contents($htmlFile, $html);
 
-        $command = [
-            $binary,
-            '--headless=new',
-            '--disable-gpu',
-            '--allow-file-access-from-files',
-            '--no-pdf-header-footer',
-            '--print-to-pdf=' . $pdfFile,
-            'file:///' . str_replace('\\', '/', $htmlFile),
-        ];
-
-        // Process execution with timeout
-        $process = new Process($command);
-        $process->setTimeout(30);
-        $process->run();
-
-        if (!$process->isSuccessful() && !file_exists($pdfFile)) {
-            @unlink($htmlFile);
-            throw new \RuntimeException('Chromium PDF generation failed: ' . $process->getErrorOutput());
-        }
-
-        // Check if companion screenshot is requested
-        if (!empty($options['screenshot_path'])) {
-            $screenshotFile = $options['screenshot_path'];
-            $screenDir = dirname($screenshotFile);
-            if (!is_dir($screenDir)) {
-                mkdir($screenDir, 0755, true);
-            }
-
-            $width = $options['screenshot_width'] ?? 1400;
-            $height = $options['screenshot_height'] ?? 900;
-
-            $screenCmd = [
+        try {
+            $command = [
                 $binary,
                 '--headless=new',
                 '--disable-gpu',
+                '--user-data-dir=' . $profileDir,
+                '--no-first-run',
+                '--no-default-browser-check',
+                '--disable-crash-reporter',
                 '--allow-file-access-from-files',
-                '--window-size=' . $width . ',' . $height,
-                '--screenshot=' . $screenshotFile,
+                '--no-pdf-header-footer',
+                '--print-to-pdf=' . $pdfFile,
                 'file:///' . str_replace('\\', '/', $htmlFile),
             ];
 
-            $screenProc = new Process($screenCmd);
-            $screenProc->setTimeout(15);
-            $screenProc->run();
-        }
+            // Process execution with timeout
+            $process = new Process($command);
+            $process->setTimeout(30);
+            $process->run();
 
-        if (!file_exists($pdfFile)) {
+            if (!$process->isSuccessful() && !file_exists($pdfFile)) {
+                throw new \RuntimeException('Chromium PDF generation failed: ' . $process->getErrorOutput());
+            }
+
+            // Check if companion screenshot is requested
+            if (!empty($options['screenshot_path'])) {
+                $screenshotFile = $options['screenshot_path'];
+                $screenDir = dirname($screenshotFile);
+                if (!is_dir($screenDir)) {
+                    mkdir($screenDir, 0755, true);
+                }
+
+                $width = $options['screenshot_width'] ?? 1400;
+                $height = $options['screenshot_height'] ?? 900;
+
+                $screenCmd = [
+                    $binary,
+                    '--headless=new',
+                    '--disable-gpu',
+                    '--user-data-dir=' . $profileDir,
+                    '--no-first-run',
+                    '--no-default-browser-check',
+                    '--disable-crash-reporter',
+                    '--allow-file-access-from-files',
+                    '--window-size=' . $width . ',' . $height,
+                    '--screenshot=' . $screenshotFile,
+                    'file:///' . str_replace('\\', '/', $htmlFile),
+                ];
+
+                $screenProc = new Process($screenCmd);
+                $screenProc->setTimeout(15);
+                $screenProc->run();
+            }
+
+            if (!file_exists($pdfFile)) {
+                throw new \RuntimeException('Expected PDF output file was not created: ' . $pdfFile);
+            }
+
+            $pdfBytes = file_get_contents($pdfFile);
+
+            return $pdfBytes;
+        } finally {
             @unlink($htmlFile);
-            throw new \RuntimeException('Expected PDF output file was not created: ' . $pdfFile);
+            @unlink($pdfFile);
+            if (is_dir($profileDir)) {
+                File::deleteDirectory($profileDir);
+            }
         }
-
-        $pdfBytes = file_get_contents($pdfFile);
-
-        // Clean up temporary files
-        @unlink($htmlFile);
-        @unlink($pdfFile);
-
-        return $pdfBytes;
     }
 
     /**

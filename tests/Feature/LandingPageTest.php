@@ -86,6 +86,13 @@ class LandingPageTest extends TestCase
 
     public function test_tenant_subdomain_renders_branded_public_portal_for_guests_and_dashboard_for_authenticated_users(): void
     {
+        // Guest sees branded tenant portal via .localhost in testing environment
+        $guestLocalhost = $this->get('http://beacon-pilot.localhost/');
+        $guestLocalhost->assertOk();
+        $guestLocalhost->assertSee('Beacon Pilot Academy');
+        $guestLocalhost->assertSee(__('sms.landing.tenant.cta_login', [], 'en'));
+        $guestLocalhost->assertDontSee('/finance/terminal', false);
+
         // Guest sees branded tenant portal (not internal dashboard buttons)
         $guestEn = $this->get('http://beacon-pilot.educore.test/');
         $guestEn->assertOk();

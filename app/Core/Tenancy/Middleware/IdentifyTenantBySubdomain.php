@@ -93,23 +93,28 @@ class IdentifyTenantBySubdomain
             return $domainRecord->tenant;
         }
 
-        // 2. Check subdomain against base domain (educore.test or app.url host)
-        $baseDomain = config('app.base_domain', 'educore.test');
-        
+        // 2. Check subdomain against base domain (educore.test or local .localhost)
+        $baseDomains = array_unique(array_filter([
+            config('app.base_domain', 'educore.test'),
+            app()->environment(['local', 'testing']) ? 'localhost' : null,
+        ]));
+
         // Handle port or local IP
         if (str_contains($host, ':')) {
             $host = explode(':', $host)[0];
         }
 
-        if (str_ends_with($host, '.' . $baseDomain)) {
-            $subdomain = substr($host, 0, -strlen('.' . $baseDomain));
+        foreach ($baseDomains as $baseDomain) {
+            if (str_ends_with($host, '.' . $baseDomain)) {
+                $subdomain = substr($host, 0, -strlen('.' . $baseDomain));
 
-            // Exclude platform subdomains
-            if (in_array($subdomain, ['www', 'admin', 'super-admin', 'api', 'central'])) {
-                return null;
+                // Exclude platform subdomains
+                if (in_array($subdomain, ['www', 'admin', 'super-admin', 'api', 'central'], true)) {
+                    return null;
+                }
+
+                return Tenant::query()->where('slug', $subdomain)->first();
             }
-
-            return Tenant::query()->where('slug', $subdomain)->first();
         }
 
         return null;

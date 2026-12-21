@@ -4,14 +4,18 @@
     <meta charset="utf-8">
     <title>{{ $isRtl ? 'رزلٹ کارڈ' : 'Academic Report Card' }} — {{ $result->student->admission_number ?? '' }}</title>
     <style>
+        @if (!empty($urduFontBase64))
         @font-face {
-            font-family: 'NotoNastaliqUrdu';
-            src: url('file://{{ str_replace('\\', '/', resource_path('fonts/NotoNastaliqUrdu-Regular.ttf')) }}') format('truetype');
+            font-family: 'Noto Nastaliq Urdu';
+            src: url('data:font/truetype;charset=utf-8;base64,{{ $urduFontBase64 }}') format('truetype');
             font-weight: normal;
             font-style: normal;
         }
+        @endif
+        @page { size: A4 portrait; margin: 10mm; }
         body {
-            font-family: {{ $isRtl ? "'NotoNastaliqUrdu', sans-serif" : "'Inter', system-ui, sans-serif" }};
+            font-family: {{ $isRtl ? "'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', sans-serif" : "'Inter', system-ui, sans-serif" }};
+            line-height: {{ $isRtl ? '1.95' : '1.45' }};
             margin: 24px;
             color: #0f172a;
             font-size: 13px;
