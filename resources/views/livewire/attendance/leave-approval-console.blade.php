@@ -69,7 +69,7 @@
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">{{ $isRtl ? 'وجہ' : 'Reason' }} *</label>
                 <div class="flex gap-2">
-                    <input type="text" wire:model="reason" placeholder="Medical / Family event" class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-lg">
+                    <input type="text" wire:model="reason" placeholder="Medical / Family event" class="flex-1 min-w-0 px-3 py-2 text-xs border border-slate-300 rounded-lg">
                     <button type="submit" class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg whitespace-nowrap">
                         + Submit
                     </button>

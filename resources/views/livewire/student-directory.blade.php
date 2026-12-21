@@ -200,7 +200,7 @@
                                 @php $guard = $st->guardians->first(); @endphp
                                 @if($guard)
                                     <div class="text-xs font-medium text-slate-800">{{ $guard->full_name }}</div>
-                                    <div class="text-xs text-slate-500 font-mono">{{ $guard->phone }}</div>
+                                    <div class="text-xs text-slate-500 font-mono"><span dir="ltr" class="inline-block">{{ $guard->phone }}</span></div>
                                 @else
                                     <span class="text-xs text-slate-400">{{ __('sms.students.na') }}</span>
                                 @endif

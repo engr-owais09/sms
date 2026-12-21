@@ -25,14 +25,22 @@
         [dir="rtl"] {
             font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Segoe UI', Tahoma, sans-serif;
             letter-spacing: 0;
-            line-height: 1.8;
+            line-height: 2.0;
+        }
+        [dir="rtl"] h1,
+        [dir="rtl"] h2,
+        [dir="rtl"] h3 {
+            line-height: 2.15 !important;
+            padding-bottom: 0.25rem;
         }
         [dir="ltr"] {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
         }
+        html[data-theme="dark"],
         [data-theme="dark"] body {
-            background-color: #0f172a;
-            color: #e2e8f0;
+            background-color: #0f172a !important;
+            color: #e2e8f0 !important;
+            min-height: 100%;
         }
         [data-theme="dark"] header,
         [data-theme="dark"] footer,
@@ -40,6 +48,40 @@
             background-color: #1e293b !important;
             border-color: #334155 !important;
             color: #e2e8f0 !important;
+        }
+        [data-theme="dark"] .bg-slate-50,
+        [data-theme="dark"] .bg-slate-100 {
+            background-color: #0f172a !important;
+            border-color: #334155 !important;
+            color: #e2e8f0 !important;
+        }
+        [data-theme="dark"] .text-slate-900,
+        [data-theme="dark"] .text-slate-800 {
+            color: #f8fafc !important;
+        }
+        [data-theme="dark"] .text-slate-700,
+        [data-theme="dark"] .text-slate-600 {
+            color: #cbd5e1 !important;
+        }
+        [data-theme="dark"] .text-slate-500,
+        [data-theme="dark"] .text-slate-400 {
+            color: #94a3b8 !important;
+        }
+        [data-theme="dark"] .border-slate-200,
+        [data-theme="dark"] .border-slate-100,
+        [data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+            border-color: #334155 !important;
+        }
+        [data-theme="dark"] input,
+        [data-theme="dark"] select,
+        [data-theme="dark"] textarea {
+            background-color: #0f172a !important;
+            border-color: #475569 !important;
+            color: #f8fafc !important;
+        }
+        [data-theme="dark"] .hover\:bg-slate-50:hover,
+        [data-theme="dark"] .hover\:bg-slate-50\/60:hover {
+            background-color: #334155 !important;
         }
     </style>
 
@@ -58,7 +100,7 @@
                     <button
                         type="button"
                         id="mobile-menu-toggle"
-                        class="md:hidden inline-flex items-center justify-center p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        class="xl:hidden inline-flex items-center justify-center p-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         aria-expanded="false"
                         aria-controls="mobile-navigation-drawer"
                         aria-label="{{ __('sms.nav.open_menu') }}"
@@ -69,11 +111,11 @@
                     </button>
                 @endauth
 
-                <a href="/" class="flex items-center gap-2 shrink-0">
-                    <span class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                <a href="/" class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-base sm:text-lg shadow-sm">
                         E
                     </span>
-                    <span class="font-bold text-xl text-slate-900 tracking-tight">EduCore</span>
+                    <span class="font-bold text-base sm:text-xl text-slate-900 tracking-tight">EduCore</span>
                 </a>
                 @if(isset($tenant))
                     <span class="hidden sm:inline text-slate-300">/</span>
@@ -85,7 +127,7 @@
 
             <!-- Primary Desktop Navigation -->
             @auth
-                <nav aria-label="Primary Navigation" class="hidden md:flex flex-wrap items-center gap-3 lg:gap-4 text-xs font-semibold text-slate-600">
+                <nav aria-label="Primary Navigation" class="hidden xl:flex flex-wrap items-center gap-3 lg:gap-4 text-xs font-semibold text-slate-600">
                     @if(isset($tenant))
                         <a href="{{ route('tenant.academics.setup') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.academic_setup') }}</a>
                         <a href="{{ route('tenant.students.index') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.students') }}</a>
@@ -104,16 +146,16 @@
             @endauth
 
             <!-- Language & Profile Controls -->
-            <div class="flex items-center gap-2 sm:gap-4 shrink-0">
-                <a href="?theme={{ $uiTheme === 'dark' ? 'light' : 'dark' }}" class="px-2 py-1 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200" aria-label="Toggle dark mode">
+            <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+                <a href="?theme={{ $uiTheme === 'dark' ? 'light' : 'dark' }}" class="px-1.5 sm:px-2 py-1 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200" aria-label="Toggle dark mode">
                     {{ $uiTheme === 'dark' ? '☀️' : '🌙' }}
                 </a>
                 <!-- Bilingual Switcher -->
-                <div class="flex items-center bg-slate-100 rounded-lg p-1 text-xs font-semibold" role="group" aria-label="{{ __('sms.nav.language') }}">
-                    <a href="?lang=en" class="px-2 py-1 rounded {{ ($currentLocale ?? 'en') === 'en' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900' }}">
-                        English
+                <div class="flex items-center bg-slate-100 rounded-lg p-0.5 sm:p-1 text-[11px] sm:text-xs font-semibold" role="group" aria-label="{{ __('sms.nav.language') }}">
+                    <a href="?lang=en" class="px-1.5 sm:px-2 py-1 rounded {{ ($currentLocale ?? 'en') === 'en' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900' }}">
+                        <span class="sm:hidden">EN</span><span class="hidden sm:inline">English</span>
                     </a>
-                    <a href="?lang=ur" class="px-2 py-1 rounded {{ ($currentLocale ?? 'en') === 'ur' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900' }}">
+                    <a href="?lang=ur" class="px-1.5 sm:px-2 py-1 rounded {{ ($currentLocale ?? 'en') === 'ur' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-900' }}">
                         اردو
                     </a>
                 </div>
@@ -144,7 +186,7 @@
             role="dialog"
             aria-modal="true"
             aria-label="{{ __('sms.nav.mobile_menu') }}"
-            class="fixed inset-0 z-50 md:hidden hidden"
+            class="fixed inset-0 z-50 xl:hidden hidden"
         >
             <div id="mobile-menu-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" aria-hidden="true"></div>
             <div class="relative flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl border-e border-slate-200 p-5 overflow-y-auto">

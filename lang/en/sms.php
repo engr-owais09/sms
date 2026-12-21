@@ -372,6 +372,7 @@ return [
             'pricing_heading' => 'Transparent SaaS Plans for Growing Campuses',
             'pricing_subtitle' => 'Start with a guided onboarding wizard and scale branches, students, and staff as you grow.',
             'per_month' => '/ month',
+            'per_year' => '/ year',
             'up_to_branches' => 'Up to :count campus(es)',
             'up_to_students' => 'Up to :count students',
             'up_to_staff' => 'Up to :count staff accounts',

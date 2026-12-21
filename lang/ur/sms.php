@@ -372,6 +372,7 @@ return [
             'pricing_heading' => 'بڑھتے ہوئے تعلیمی اداروں کے لیے شفاف پلانز',
             'pricing_subtitle' => 'آسان آن بورڈنگ وزرڈ سے آغاز کریں اور ضرورت کے مطابق برانچز، طلبہ اور اسٹاف میں اضافہ کریں۔',
             'per_month' => '/ ماہ',
+            'per_year' => '/ سال',
             'up_to_branches' => ':count کیمپس تک',
             'up_to_students' => ':count طلبہ تک',
             'up_to_staff' => ':count اسٹاف اکاؤنٹس تک',

@@ -127,22 +127,24 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 @foreach($plans as $plan)
-                    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between space-y-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-6">
                         <div class="space-y-3">
                             <div class="text-sm font-bold text-indigo-600 uppercase tracking-wider">{{ $plan->name }}</div>
                             <div class="flex items-baseline gap-1">
                                 <span class="text-3xl font-extrabold text-slate-900 font-mono">PKR {{ number_format((float) $plan->price_pkr) }}</span>
-                                <span class="text-xs text-slate-500">{{ __('sms.landing.platform.per_month') }}</span>
+                                <span class="text-xs text-slate-500">
+                                    {{ $plan->billing_cycle === 'yearly' ? __('sms.landing.platform.per_year') : __('sms.landing.platform.per_month') }}
+                                </span>
                             </div>
                             @if($plan->description)
                                 <p class="text-xs text-slate-600">{{ $plan->description }}</p>
                             @endif
-                            <ul class="space-y-2 pt-2 text-xs text-slate-700 border-t border-slate-100">
-                                <li>✓ {{ __('sms.landing.platform.up_to_branches', ['count' => $plan->max_branches]) }}</li>
+                            <ul class="space-y-2.5 pt-3 pb-2 text-xs text-slate-700 border-t border-slate-100">
+                                <li>✓ {{ __('sms.landing.platform.up_to_branches', ['count' => number_format((int) $plan->max_branches)]) }}</li>
                                 <li>✓ {{ __('sms.landing.platform.up_to_students', ['count' => number_format((int) $plan->max_students)]) }}</li>
-                                <li>✓ {{ __('sms.landing.platform.up_to_staff', ['count' => $plan->max_staff]) }}</li>
+                                <li>✓ {{ __('sms.landing.platform.up_to_staff', ['count' => number_format((int) $plan->max_staff)]) }}</li>
                             </ul>
                         </div>
 

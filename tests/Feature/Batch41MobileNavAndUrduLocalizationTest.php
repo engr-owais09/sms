@@ -85,7 +85,7 @@ class Batch41MobileNavAndUrduLocalizationTest extends TestCase
         $tenantResponse->assertOk();
         $tenantResponse->assertSee('overflow-x-hidden', false);
         $tenantResponse->assertSee('aria-label="Primary Navigation"', false);
-        $tenantResponse->assertSee('class="hidden md:flex', false);
+        $tenantResponse->assertSee('class="hidden xl:flex', false);
         $tenantResponse->assertSee('id="mobile-menu-toggle"', false);
         $tenantResponse->assertSee('aria-expanded="false"', false);
         $tenantResponse->assertSee('aria-controls="mobile-navigation-drawer"', false);
