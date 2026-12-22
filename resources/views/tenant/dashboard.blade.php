@@ -164,21 +164,21 @@
     <!-- Starter Guidance Card -->
     <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
         <h3 class="text-lg font-bold text-slate-900 mb-2">
-            {{ $isRtl ? 'آپ کا ورک اسپیس مکمل طور پر فعال ہے' : 'Your Isolated Workspace is Active' }}
+            {{ __('sms.dashboard.workspace_active_title') }}
         </h3>
         <p class="text-sm text-slate-600 mb-4">
-            {{ $isRtl ? 'تمام ڈیٹا PostgreSQL Row-Level Security اور ٹیننٹ اسکوپنگ کے ذریعے مکمل طور پر محفوظ ہے۔' : 'All queries within this portal are cryptographically isolated at the database level with PostgreSQL RLS and Eloquent scopes.' }}
+            {{ __('sms.dashboard.workspace_active_desc') }}
         </p>
 
         <div class="flex flex-wrap gap-3">
             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
-                🔑 {{ $isRtl ? 'کردار: انسٹیٹیوٹ اونر' : 'Role: Institute Owner' }}
+                🔑 {{ __('sms.dashboard.role_label') }} {{ ucwords(str_replace('_', ' ', auth()->user()?->roles?->first()?->name ?? 'User')) }}
             </span>
             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
-                🌐 {{ $isRtl ? 'سب ڈومین: ' : 'Subdomain: ' }} {{ $tenant->slug }}.educore.test
+                🌐 {{ __('sms.dashboard.portal_url_label') }} <span dir="ltr" class="inline-block">{{ $tenant->slug }}.{{ config('app.base_domain', 'educore.test') }}</span>
             </span>
             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">
-                🏢 {{ $isRtl ? 'مین کیمپس: ' : 'Campus: ' }} {{ $currentBranch?->name ?? 'Main' }}
+                🏢 {{ __('sms.dashboard.campus_prefix') }}: {{ $currentBranch?->name ?? 'Main' }}
             </span>
         </div>
     </div>

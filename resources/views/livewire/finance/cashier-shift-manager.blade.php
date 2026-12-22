@@ -78,19 +78,19 @@
                         <h2 class="text-base font-bold text-slate-900">
                             {{ __('sms.shifts.current_shift') }}
                         </h2>
-                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                            {{ strtoupper($activeSession->status) }}
+                        <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">
+                            {{ \Illuminate\Support\Facades\Lang::has('sms.shifts.status_' . $activeSession->status) ? __('sms.shifts.status_' . $activeSession->status) : strtoupper($activeSession->status) }}
                         </span>
                     </div>
 
                     <div class="space-y-2 text-sm text-slate-600">
                         <div class="flex justify-between">
                             <span class="text-slate-500">{{ $isRtl ? 'سیشن کوڈ:' : 'Session Code:' }}</span>
-                            <span class="font-mono font-bold text-slate-900">{{ $activeSession->session_code }}</span>
+                            <span dir="ltr" class="inline-block font-mono font-bold text-slate-900 whitespace-nowrap">{{ $activeSession->session_code }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-slate-500">{{ $isRtl ? 'آغاز کا وقت:' : 'Opened At:' }}</span>
-                            <span>{{ $activeSession->opened_at->format('Y-m-d H:i') }}</span>
+                            <span dir="ltr" class="inline-block whitespace-nowrap">{{ $activeSession->opened_at->format('Y-m-d H:i') }}</span>
                         </div>
                         <div class="flex justify-between">
                             <span class="text-slate-500">{{ $isRtl ? 'افتتاحی فلوٹ:' : 'Opening Float:' }}</span>
@@ -205,19 +205,19 @@
                         <tbody class="divide-y divide-slate-100">
                             @forelse($recentSessions as $session)
                                 <tr class="hover:bg-slate-50">
-                                    <td class="py-3 px-3 font-mono font-medium text-slate-900">
-                                        {{ $session->session_code }}
+                                    <td class="py-3 px-3 font-mono font-medium text-slate-900 whitespace-nowrap">
+                                        <span dir="ltr" class="inline-block whitespace-nowrap">{{ $session->session_code }}</span>
                                     </td>
-                                    <td class="py-3 px-3">
+                                    <td class="py-3 px-3 whitespace-nowrap">
                                         {{ $session->cashier->name ?? 'User' }}
                                     </td>
-                                    <td class="py-3 px-3">
+                                    <td class="py-3 px-3 whitespace-nowrap">
                                         @if($session->status === 'open')
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">OPEN</span>
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">{{ __('sms.shifts.status_open') }}</span>
                                         @elseif($session->status === 'closed')
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">CLOSED</span>
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">{{ __('sms.shifts.status_closed') }}</span>
                                         @else
-                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">VERIFIED</span>
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">{{ __('sms.shifts.status_verified') }}</span>
                                         @endif
                                     </td>
                                     <td class="py-3 px-3 text-right font-medium">
@@ -239,7 +239,7 @@
                                                 ✓ {{ $isRtl ? 'تصدیق' : 'Verify' }}
                                             </button>
                                         @else
-                                            <span class="text-slate-400 text-[11px]">Completed</span>
+                                            <span class="text-slate-400 text-[11px] whitespace-nowrap">{{ __('sms.shifts.completed') }}</span>
                                         @endif
                                     </td>
                                 </tr>

@@ -80,26 +80,26 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse($roster as $idx => $row)
                         <tr class="hover:bg-slate-50">
-                            <td class="py-3 px-4 font-mono font-bold text-slate-900">{{ $row['admission_number'] }}</td>
-                            <td class="py-3 px-4 font-semibold text-slate-800">{{ $row['full_name'] }}</td>
+                            <td class="py-3 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{{ $row['admission_number'] }}</td>
+                            <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">{{ $row['full_name'] }}</td>
                             <td class="py-3 px-4">
-                                <select wire:model.live="roster.{{ $idx }}.status" class="px-2.5 py-1 border border-slate-300 rounded text-xs font-semibold">
+                                <select wire:model.live="roster.{{ $idx }}.status" class="px-2.5 py-1.5 border border-slate-300 rounded text-xs font-semibold min-w-[100px]">
                                     <option value="present">{{ __('sms.attendance.present') }}</option>
                                     <option value="absent">{{ __('sms.attendance.absent') }}</option>
                                     <option value="late">{{ __('sms.attendance.late') }}</option>
                                     <option value="excused">{{ __('sms.attendance.excused') }}</option>
                                     @if($domainMode === 'school')
-                                        <option value="half_day">Half Day</option>
+                                        <option value="half_day">{{ __('sms.attendance.half_day') }}</option>
                                     @endif
                                 </select>
                             </td>
                             <td class="py-3 px-4">
-                                <input type="text" wire:model.live="roster.{{ $idx }}.remarks" placeholder="Optional note..." class="w-full px-2.5 py-1 border border-slate-300 rounded text-xs">
+                                <input type="text" wire:model.live="roster.{{ $idx }}.remarks" placeholder="{{ __('sms.attendance.optional_note') }}" class="w-full min-w-[150px] px-2.5 py-1.5 border border-slate-300 rounded text-xs">
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="py-8 text-center text-slate-400">No enrolled students found for selection.</td>
+                            <td colspan="4" class="py-8 text-center text-slate-400">{{ __('sms.attendance.no_enrolled') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -109,7 +109,7 @@
         @if(!empty($roster))
             <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
                 <button type="button" wire:click="saveAttendance" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-sm shadow-sm">
-                    ✓ {{ $isRtl ? 'حاضری محفوظ اور جمع کروائیں' : 'Save & Submit Attendance' }}
+                    ✓ {{ __('sms.attendance.save_attendance') }}
                 </button>
             </div>
         @endif

@@ -120,19 +120,21 @@
                                 <td class="py-2.5 px-4">{{ $inv->due_date->format('Y-m-d') }}</td>
                                 <td class="py-2.5 px-4 text-right font-mono font-bold">PKR {{ number_format($inv->total_amount, 2) }}</td>
                                 <td class="py-2.5 px-4 text-center">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $inv->status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                                        {{ $inv->status }}
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase whitespace-nowrap {{ $inv->status === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
+                                        {{ \Illuminate\Support\Facades\Lang::has('sms.vouchers.status_' . $inv->status) ? __('sms.vouchers.status_' . $inv->status) : $inv->status }}
                                     </span>
                                 </td>
-                                <td class="py-2.5 px-4 text-center space-x-1">
-                                    <a href="{{ route('tenant.finance.voucher-print', $inv) }}" target="_blank" class="px-2 py-0.5 bg-slate-100 hover:bg-slate-200 rounded text-[10px] font-semibold">🖨️ 3-Copy</a>
-                                    <a href="{{ route('tenant.finance.voucher-print', ['invoice' => $inv, 'format' => 'pdf']) }}" target="_blank" class="px-2 py-0.5 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded text-[10px] font-semibold">PDF</a>
+                                <td class="py-2.5 px-4 text-center whitespace-nowrap">
+                                    <div class="inline-flex items-center justify-center gap-1.5">
+                                        <a href="{{ route('tenant.finance.voucher-print', $inv) }}" target="_blank" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 rounded text-[10px] font-semibold whitespace-nowrap">🖨️ {{ __('sms.vouchers.view_3copy') }}</a>
+                                        <a href="{{ route('tenant.finance.voucher-print', ['invoice' => $inv, 'format' => 'pdf']) }}" target="_blank" class="px-2 py-1 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded text-[10px] font-semibold whitespace-nowrap">PDF</a>
+                                    </div>
                                 </td>
                             </tr>
                         @empty
                             <tr>
                                 <td colspan="7" class="py-8 text-center text-slate-400">
-                                    {{ $isRtl ? 'کوئی واؤچر تیار نہیں ہے۔' : 'No invoices generated yet.' }}
+                                    {{ __('sms.vouchers.no_vouchers') }}
                                 </td>
                             </tr>
                         @endforelse

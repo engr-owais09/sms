@@ -25,13 +25,25 @@
         [dir="rtl"] {
             font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Segoe UI', Tahoma, sans-serif;
             letter-spacing: 0;
-            line-height: 2.0;
+            line-height: 2.1;
         }
         [dir="rtl"] h1,
         [dir="rtl"] h2,
         [dir="rtl"] h3 {
-            line-height: 2.15 !important;
+            line-height: 2.25 !important;
             padding-bottom: 0.25rem;
+        }
+        [dir="rtl"] th {
+            line-height: 2.15 !important;
+            white-space: nowrap;
+        }
+        [dir="rtl"] button,
+        [dir="rtl"] a[class*="px-"] {
+            line-height: 1.9;
+        }
+        [dir="rtl"] input::placeholder {
+            font-family: 'Noto Nastaliq Urdu', 'Segoe UI', Tahoma, sans-serif;
+            letter-spacing: 0;
         }
         [dir="ltr"] {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
@@ -119,7 +131,7 @@
                 </a>
                 @if(isset($tenant))
                     <span class="hidden sm:inline text-slate-300">/</span>
-                    <span class="hidden sm:inline-block truncate max-w-[14rem] text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span class="hidden sm:inline-block truncate max-w-[11rem] text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                         {{ $tenant->name }} ({{ ucfirst($tenant->type) }})
                     </span>
                 @endif
@@ -127,7 +139,7 @@
 
             <!-- Primary Desktop Navigation -->
             @auth
-                <nav aria-label="Primary Navigation" class="hidden xl:flex flex-wrap items-center gap-3 lg:gap-4 text-xs font-semibold text-slate-600">
+                <nav aria-label="Primary Navigation" class="hidden xl:flex flex-nowrap items-center gap-2.5 2xl:gap-4 text-xs font-semibold text-slate-600 shrink-0">
                     @if(isset($tenant))
                         <a href="{{ route('tenant.academics.setup') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.academic_setup') }}</a>
                         <a href="{{ route('tenant.students.index') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.students') }}</a>

@@ -202,6 +202,8 @@ class Batch41MobileNavAndUrduLocalizationTest extends TestCase
         $dashboardEn->assertSee('Private Campus Workspace');
         $dashboardEn->assertDontSee('Finance POS');
         $dashboardEn->assertDontSee('Database RLS Protected');
+        $dashboardEn->assertDontSee('PostgreSQL RLS');
+        $dashboardEn->assertDontSee('Eloquent scopes');
 
         App::setLocale('en');
         Livewire::test(TenantStaffManager::class)
@@ -230,6 +232,7 @@ class Batch41MobileNavAndUrduLocalizationTest extends TestCase
         $dashboardUr->assertOk();
         $dashboardUr->assertSee('فیس وصولی');
         $dashboardUr->assertSee('نجی کیمپس ورک اسپیس');
+        $dashboardUr->assertDontSee('PostgreSQL Row-Level Security');
 
         App::setLocale('ur');
         Livewire::test(ExpenseAndRefundConsole::class)

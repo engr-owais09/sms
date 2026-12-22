@@ -66,9 +66,9 @@
                         wire:model.live.debounce.300ms="searchQuery" 
                         placeholder="{{ __('sms.cashier.search_placeholder') }}"
                         autofocus
-                        class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-base"
+                        class="w-full ps-10 pe-4 py-3 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm sm:text-base"
                     >
-                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <div class="absolute inset-y-0 start-0 ps-3 flex items-center pointer-events-none text-slate-400">
                         🔍
                     </div>
                 </div>

@@ -462,6 +462,10 @@ return [
         'course_installment' => 'Course / Installments',
         'flexible_installments' => 'Flexible installment schedules',
         'groups_count' => ':count Groups',
+        'workspace_active_title' => 'Your Campus Workspace is Active',
+        'workspace_active_desc' => 'Your institute records, fee accounts, and student data are securely separated in your dedicated campus portal.',
+        'role_label' => 'Role:',
+        'portal_url_label' => 'Portal:',
     ],
 
     'cashier' => [
@@ -527,6 +531,10 @@ return [
         'col_actions' => 'Action',
         'approve_shift' => 'Approve & Close',
         'no_shifts' => 'No cashier shifts recorded yet.',
+        'status_open' => 'Open',
+        'status_closed' => 'Closed',
+        'status_verified' => 'Verified',
+        'completed' => 'Completed',
     ],
 
     'fee_structures' => [
@@ -556,6 +564,9 @@ return [
         'col_name' => 'Name',
         'col_account' => 'Default Income Account',
         'no_categories' => 'No fee categories created yet.',
+        'total_sum' => 'Total Fee',
+        'code_placeholder' => 'e.g. LAB_FEE',
+        'name_placeholder' => 'e.g. Science Lab Fee',
     ],
 
     'vouchers' => [
@@ -580,6 +591,9 @@ return [
         'col_print' => 'Print',
         'view_3copy' => '3-Copy',
         'no_vouchers' => 'No fee vouchers generated yet.',
+        'status_paid' => 'Paid',
+        'status_unpaid' => 'Unpaid',
+        'status_partial' => 'Partial',
     ],
 
     'ledger' => [
@@ -628,6 +642,9 @@ return [
         'absent' => 'Absent',
         'late' => 'Late',
         'excused' => 'Excused',
+        'half_day' => 'Half Day',
+        'optional_note' => 'Optional note...',
+        'no_enrolled' => 'No enrolled students found for this selection.',
         'save_attendance' => 'Save Attendance',
         'no_students' => 'No students loaded for this selection.',
 
@@ -759,6 +776,7 @@ return [
         'csv_label' => 'CSV File (max 2 MB)',
         'dry_run_label' => 'Preview validation only (do not save to database yet)',
         'process_import' => 'Process CSV Import',
+        'no_notices_published' => 'No notices published yet.',
     ],
 
     'super_admin' => [

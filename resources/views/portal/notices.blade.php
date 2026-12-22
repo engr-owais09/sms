@@ -38,7 +38,7 @@
                     <p class="text-xs text-slate-600">{{ $notice->body }}</p>
                 </div>
             @empty
-                <div class="bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-400">No notices published yet.</div>
+                <div class="bg-white rounded-xl border border-slate-200 p-6 text-center text-xs text-slate-400">{{ __('sms.portals.no_notices_published') }}</div>
             @endforelse
             {{ $notices->links() }}
         </div>

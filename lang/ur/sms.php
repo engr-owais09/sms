@@ -462,6 +462,10 @@ return [
         'course_installment' => 'کورس / اقساط',
         'flexible_installments' => 'آسان قسط وار شیڈول',
         'groups_count' => ':count گروپس',
+        'workspace_active_title' => 'آپ کا کیمپس ورک اسپیس فعال ہے',
+        'workspace_active_desc' => 'آپ کے ادارے کا تمام ریکارڈ، فیس کھاتے اور طلبہ کا ڈیٹا آپ کے مخصوص کیمپس پورٹل میں محفوظ ہے۔',
+        'role_label' => 'کردار:',
+        'portal_url_label' => 'پورٹل:',
     ],
 
     'cashier' => [
@@ -527,6 +531,10 @@ return [
         'col_actions' => 'کارروائی',
         'approve_shift' => 'تصدیق اور بند کریں',
         'no_shifts' => 'ابھی تک کوئی کیشئر شفٹ درج نہیں کی گئی۔',
+        'status_open' => 'کھلی ہے',
+        'status_closed' => 'بند',
+        'status_verified' => 'تصدیق شدہ',
+        'completed' => 'مکمل',
     ],
 
     'fee_structures' => [
@@ -556,6 +564,9 @@ return [
         'col_name' => 'نام',
         'col_account' => 'ڈیفالٹ آمدنی کھاتہ',
         'no_categories' => 'ابھی تک کوئی فیس کیٹیگری نہیں بنائی گئی۔',
+        'total_sum' => 'کل فیس',
+        'code_placeholder' => 'مثال: LAB_FEE',
+        'name_placeholder' => 'مثال: سائنس لیب فیس',
     ],
 
     'vouchers' => [
@@ -580,6 +591,9 @@ return [
         'col_print' => 'پرنٹ',
         'view_3copy' => '3 کاپی',
         'no_vouchers' => 'ابھی تک کوئی فیس واؤچر تیار نہیں ہوا۔',
+        'status_paid' => 'ادا شدہ',
+        'status_unpaid' => 'واجب الادا',
+        'status_partial' => 'جزوی ادا',
     ],
 
     'ledger' => [
@@ -628,6 +642,9 @@ return [
         'absent' => 'غیر حاضر',
         'late' => 'لیٹ',
         'excused' => 'رخصت',
+        'half_day' => 'نصف دن',
+        'optional_note' => 'اختیاری نوٹ...',
+        'no_enrolled' => 'اس انتخاب کے لیے کوئی طالب علم نہیں ملا۔',
         'save_attendance' => 'حاضری محفوظ کریں',
         'no_students' => 'اس انتخاب کے لیے کوئی طالب علم لوڈ نہیں ہوا۔',
 
@@ -759,6 +776,7 @@ return [
         'csv_label' => 'CSV فائل (زیادہ سے زیادہ 2 MB)',
         'dry_run_label' => 'صرف جانچ / پری ویو کریں (ابھی ڈیٹا بیس میں محفوظ نہ کریں)',
         'process_import' => 'CSV امپورٹ شروع کریں',
+        'no_notices_published' => 'ابھی تک کوئی نوٹس شائع نہیں ہوا۔',
     ],
 
     'super_admin' => [

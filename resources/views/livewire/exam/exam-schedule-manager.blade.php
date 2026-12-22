@@ -53,10 +53,10 @@
                         <option value="{{ $sub->id }}">{{ $sub->name }}</option>
                     @endforeach
                 </select>
-                <div class="grid grid-cols-3 gap-2">
-                    <input type="date" wire:model.live="examDate" class="px-2 py-1.5 text-xs border border-slate-300 rounded">
-                    <input type="number" wire:model.live="maxMarks" placeholder="{{ __('sms.exams.max_placeholder') }}" class="px-2 py-1.5 text-xs border border-slate-300 rounded">
-                    <input type="number" wire:model.live="passingMarks" placeholder="{{ __('sms.exams.pass_placeholder') }}" class="px-2 py-1.5 text-xs border border-slate-300 rounded">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <input type="date" wire:model.live="examDate" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg">
+                    <input type="number" wire:model.live="maxMarks" placeholder="{{ __('sms.exams.max_placeholder') }}" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg">
+                    <input type="number" wire:model.live="passingMarks" placeholder="{{ __('sms.exams.pass_placeholder') }}" class="w-full px-2.5 py-2 text-xs border border-slate-300 rounded-lg">
                 </div>
                 <button type="button" wire:click="addPaper" class="w-full py-2 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg text-xs">
                     {{ __('sms.exams.add_paper') }}
@@ -90,7 +90,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-8 text-center text-slate-400">No papers scheduled for selected term.</td>
+                                <td colspan="5" class="py-8 text-center text-slate-400">{{ __('sms.exams.no_papers') }}</td>
                             </tr>
                         @endforelse
                     </tbody>

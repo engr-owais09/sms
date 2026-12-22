@@ -119,15 +119,17 @@
                                 </p>
                                 <div class="flex flex-wrap gap-1.5 mt-2">
                                     @foreach($s->items as $item)
-                                        <span class="inline-flex items-center text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
-                                            {{ $item->feeCategory->name ?? 'Head' }}: <strong class="ml-1 font-mono">PKR {{ number_format($item->amount, 0) }}</strong>
+                                        <span class="inline-flex items-center gap-1 text-[11px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded border border-slate-200">
+                                            <span>{{ $item->feeCategory->name ?? 'Head' }}</span>
+                                            <span>—</span>
+                                            <strong dir="ltr" class="inline-block font-mono">PKR {{ number_format($item->amount, 0) }}</strong>
                                         </span>
                                     @endforeach
                                 </div>
                             </div>
                             <div class="text-right">
-                                <span class="text-xs text-slate-400 block uppercase">Total Head Sum</span>
-                                <span class="text-base font-bold text-indigo-700 font-mono">
+                                <span class="text-xs text-slate-400 block">{{ __('sms.fee_structures.total_sum') }}</span>
+                                <span dir="ltr" class="inline-block text-base font-bold text-indigo-700 font-mono">
                                     PKR {{ number_format($s->items->sum('amount'), 2) }}
                                 </span>
                             </div>
@@ -151,12 +153,12 @@
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.fee_structures.category_code') }}</label>
-                    <input type="text" wire:model.live="categoryCode" placeholder="e.g. LAB_FEE" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono uppercase">
+                    <input type="text" wire:model.live="categoryCode" placeholder="{{ __('sms.fee_structures.code_placeholder') }}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono">
                 </div>
 
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.fee_structures.category_name') }}</label>
-                    <input type="text" wire:model.live="categoryName" placeholder="e.g. Science Lab & Computing Fee" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                    <input type="text" wire:model.live="categoryName" placeholder="{{ __('sms.fee_structures.name_placeholder') }}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                 </div>
 
                 <div>
@@ -194,7 +196,7 @@
                                     <td class="py-3 px-4 font-semibold text-slate-800">{{ $cat->name }}</td>
                                     <td class="py-3 px-4 text-slate-600">{{ $cat->defaultRevenueAccount->account_code ?? '—' }} {{ $cat->defaultRevenueAccount->account_name ?? '' }}</td>
                                     <td class="py-3 px-4 text-center">
-                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">ACTIVE</span>
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 whitespace-nowrap">{{ __('sms.common.active') }}</span>
                                     </td>
                                 </tr>
                             @endforeach
