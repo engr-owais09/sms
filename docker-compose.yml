@@ -1,0 +1,110 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-educore_saas}
+      POSTGRES_USER: ${DB_USERNAME:-educore_migrator}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      DB_APP_USERNAME: ${DB_APP_USERNAME:-educore_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Set DB_APP_PASSWORD in .env}
+    volumes:
+      - educore_pgdata:/var/lib/postgresql/data
+      - ./deploy/docker/postgres/init-roles.sh:/docker-entrypoint-initdb.d/01-init-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-educore_migrator} -d ${DB_DATABASE:-educore_saas}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - educore_net
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - educore_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - educore_net
+
+  app:
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    env_file:
+      - .env
+    shm_size: 512m
+    volumes:
+      - educore_storage:/var/www/html/storage/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - educore_net
+
+  worker:
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    env_file:
+      - .env
+    shm_size: 512m
+    volumes:
+      - educore_storage:/var/www/html/storage/app
+    command: ["php", "artisan", "queue:work", "redis", "--sleep=3", "--tries=3", "--max-time=3600", "--timeout=120"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - educore_net
+
+  scheduler:
+    build:
+      context: .
+      target: app
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - educore_storage:/var/www/html/storage/app
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - educore_net
+
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    ports:
+      - "${APP_HTTP_PORT:-8080}:80"
+    depends_on:
+      - app
+    networks:
+      - educore_net
+
+volumes:
+  educore_pgdata:
+  educore_redisdata:
+  educore_storage:
+
+networks:
+  educore_net:
+    driver: bridge

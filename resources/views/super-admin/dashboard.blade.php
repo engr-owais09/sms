@@ -6,50 +6,58 @@
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">
-                {{ $isRtl ? 'سپر ایڈمن پلیٹ فارم کنٹرول پینل' : 'Super Admin Platform Control Plane' }}
+                {{ __('sms.super_admin.title') }}
             </h1>
             <p class="text-sm text-slate-500">
-                {{ $isRtl ? 'تمام ملٹی ٹیننٹ اداروں، ایکٹیویشن اور سبسکرپشنز کا مرکزی جائزہ۔' : 'Central overview of all multi-tenant educational workspaces and subscriptions.' }}
+                {{ __('sms.super_admin.subtitle') }}
             </p>
         </div>
 
-        <a href="{{ route('onboarding.index') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700 shadow-sm transition-all">
-            <span>+</span>
-            <span>{{ $isRtl ? 'نیا ادارہ شامل کریں' : 'Onboard New Institute' }}</span>
-        </a>
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="{{ route('super-admin.plans') }}" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold text-xs hover:border-indigo-300 hover:text-indigo-600 shadow-sm">
+                📦 {{ __('sms.super_admin.plans_btn') }}
+            </a>
+            <a href="{{ route('super-admin.billing') }}" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold text-xs hover:border-indigo-300 hover:text-indigo-600 shadow-sm">
+                💳 {{ __('sms.super_admin.billing_btn') }}
+            </a>
+            <a href="{{ route('onboarding.index') }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700 shadow-sm transition-all">
+                <span>+</span>
+                <span>{{ __('sms.super_admin.onboard_btn') }}</span>
+            </a>
+        </div>
     </div>
 
     <!-- Metrics Grid -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $isRtl ? 'کل تعلیمی ادارے' : 'Total Institutes' }}</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('sms.super_admin.total_institutes') }}</span>
             <div class="mt-2 flex items-baseline justify-between">
                 <span class="text-3xl font-bold text-slate-900">{{ $totalTenants }}</span>
-                <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">All Registered</span>
+                <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">{{ __('sms.super_admin.all_registered') }}</span>
             </div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $isRtl ? 'فعال ادارے' : 'Active Workspaces' }}</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('sms.super_admin.active_institutes') }}</span>
             <div class="mt-2 flex items-baseline justify-between">
                 <span class="text-3xl font-bold text-emerald-600">{{ $activeTenants }}</span>
-                <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Running</span>
+                <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">{{ __('sms.super_admin.running') }}</span>
             </div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $isRtl ? 'معطل ادارے' : 'Suspended' }}</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('sms.super_admin.suspended') }}</span>
             <div class="mt-2 flex items-baseline justify-between">
                 <span class="text-3xl font-bold text-rose-600">{{ $suspendedTenants }}</span>
-                <span class="text-xs font-medium text-rose-700 bg-rose-50 px-2 py-0.5 rounded">Access Locked</span>
+                <span class="text-xs font-medium text-rose-700 bg-rose-50 px-2 py-0.5 rounded">{{ __('sms.super_admin.access_locked') }}</span>
             </div>
         </div>
 
         <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
-            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $isRtl ? 'کل کیمپسز / برانچز' : 'Total Campuses' }}</span>
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ __('sms.super_admin.total_campuses') }}</span>
             <div class="mt-2 flex items-baseline justify-between">
                 <span class="text-3xl font-bold text-indigo-600">{{ $totalBranches }}</span>
-                <span class="text-xs font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">Campuses</span>
+                <span class="text-xs font-medium text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">{{ __('sms.super_admin.campuses') }}</span>
             </div>
         </div>
     </div>
@@ -58,7 +66,7 @@
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
             <h2 class="font-bold text-slate-800 text-base">
-                {{ $isRtl ? 'رجسٹرڈ تعلیمی ادارے اور پورٹلز' : 'Registered Educational Institutes' }}
+                {{ __('sms.super_admin.registered_heading') }}
             </h2>
         </div>
 
@@ -66,12 +74,12 @@
             <table class="w-full text-start text-sm">
                 <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
                     <tr>
-                        <th class="px-6 py-3.5 text-start">{{ $isRtl ? 'ادارے کا نام اور قسم' : 'Institute & Type' }}</th>
-                        <th class="px-6 py-3.5 text-start">{{ $isRtl ? 'سب ڈومین' : 'Subdomain / Domain' }}</th>
-                        <th class="px-6 py-3.5 text-start">{{ $isRtl ? 'کیمپسز' : 'Branches' }}</th>
-                        <th class="px-6 py-3.5 text-start">{{ $isRtl ? 'حالت' : 'Status' }}</th>
-                        <th class="px-6 py-3.5 text-start">{{ $isRtl ? 'آن بورڈنگ' : 'Onboarding' }}</th>
-                        <th class="px-6 py-3.5 text-end">{{ $isRtl ? 'ایکشن' : 'Action' }}</th>
+                        <th class="px-6 py-3.5 text-start">{{ __('sms.super_admin.col_institute') }}</th>
+                        <th class="px-6 py-3.5 text-start">{{ __('sms.super_admin.col_domain') }}</th>
+                        <th class="px-6 py-3.5 text-start">{{ __('sms.super_admin.col_branches') }}</th>
+                        <th class="px-6 py-3.5 text-start">{{ __('sms.super_admin.col_status') }}</th>
+                        <th class="px-6 py-3.5 text-start">{{ __('sms.super_admin.col_onboarding') }}</th>
+                        <th class="px-6 py-3.5 text-end">{{ __('sms.super_admin.col_action') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">

@@ -10,6 +10,7 @@ use App\Modules\Finance\Models\FeeCategory;
 use App\Modules\Finance\Models\FeeStructure;
 use App\Modules\Finance\Services\FeeStructureService;
 use App\Modules\Institute\Models\Branch;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 
 class FeeStructureManager extends Component
@@ -52,7 +53,10 @@ class FeeStructureManager extends Component
 
     public function addItemRow(): void
     {
-        $firstCat = FeeCategory::where('is_active', true)->first();
+        $tenant = app(TenantContext::class)->getTenant();
+        $firstCat = FeeCategory::where('tenant_id', $tenant?->id)
+            ->where('is_active', true)
+            ->first();
         $this->structureItems[] = [
             'fee_category_id' => $firstCat ? $firstCat->id : null,
             'amount' => 1000.00,
@@ -76,22 +80,40 @@ class FeeStructureManager extends Component
             return;
         }
 
+        $code = strtoupper(trim($this->categoryCode));
+        $name = trim($this->categoryName);
+
+        if (FeeCategory::where('tenant_id', $tenant->id)->where('code', $code)->exists()) {
+            $this->errorMessage = 'Failed to create fee category. Please check that the category code is unique and try again.';
+            return;
+        }
+
         try {
-            FeeCategory::create([
+            $category = FeeCategory::create([
                 'tenant_id' => $tenant->id,
-                'code' => strtoupper(trim($this->categoryCode)),
-                'name' => trim($this->categoryName),
+                'code' => $code,
+                'name' => $name,
                 'description' => $this->categoryDescription ?: null,
                 'default_revenue_account_id' => $this->categoryRevenueAccountId,
                 'is_active' => true,
             ]);
+
+            foreach ($this->structureItems as $i => $item) {
+                if (empty($item['fee_category_id'])) {
+                    $this->structureItems[$i]['fee_category_id'] = $category->id;
+                }
+            }
 
             $this->categoryCode = '';
             $this->categoryName = '';
             $this->categoryDescription = '';
             $this->successMessage = 'Fee Category created successfully!';
         } catch (\Throwable $e) {
-            $this->errorMessage = 'Failed to create fee category: ' . $e->getMessage();
+            Log::error('Failed to create fee category', [
+                'tenant_id' => $tenant?->id,
+                'error' => $e->getMessage(),
+            ]);
+            $this->errorMessage = 'Failed to create fee category. Please check that the category code is unique and try again.';
         }
     }
 
@@ -106,6 +128,23 @@ class FeeStructureManager extends Component
         }
 
         try {
+            $validCategoryIds = FeeCategory::where('tenant_id', $tenant?->id)
+                ->pluck('id')
+                ->all();
+
+            foreach ($this->structureItems as $index => $item) {
+                $catId = $item['fee_category_id'] ?? null;
+                $amount = $item['amount'] ?? null;
+
+                if (empty($catId) || !in_array($catId, $validCategoryIds, true)) {
+                    throw new \InvalidArgumentException('Please select a valid fee category for item #' . ($index + 1) . '.');
+                }
+
+                if (!is_numeric($amount) || (float) $amount <= 0) {
+                    throw new \InvalidArgumentException('Please enter a positive amount for item #' . ($index + 1) . '.');
+                }
+            }
+
             $service = app(FeeStructureService::class);
             $service->createStructure([
                 'tenant_id' => $tenant->id,
@@ -121,8 +160,14 @@ class FeeStructureManager extends Component
             $this->structureItems = [];
             $this->addItemRow();
             $this->successMessage = 'Fee Structure created successfully!';
+        } catch (\InvalidArgumentException $e) {
+            $this->errorMessage = $e->getMessage();
         } catch (\Throwable $e) {
-            $this->errorMessage = 'Failed to create fee structure: ' . $e->getMessage();
+            Log::error('Failed to create fee structure', [
+                'tenant_id' => $tenant?->id,
+                'error' => $e->getMessage(),
+            ]);
+            $this->errorMessage = 'Failed to create fee structure. Please verify your entries and try again.';
         }
     }
 

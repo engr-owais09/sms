@@ -3,10 +3,10 @@
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
-                {{ $isRtl ? 'جنرل لیجر ایکسپلورر اور رپورٹس' : 'General Ledger & Financial Reporting' }}
+                {{ __('sms.ledger.title') }}
             </h1>
             <p class="text-sm text-slate-500 mt-1">
-                {{ $isRtl ? 'ٹرائل بیلنس، وصولیوں کی عمر بندی اور اکاؤنٹس تجزیہ' : 'Trial balance verification, defaulters aging analysis, and streaming ledger exports' }}
+                {{ __('sms.ledger.subtitle') }}
             </p>
         </div>
 
@@ -17,7 +17,7 @@
                     wire:click="exportTrialBalanceCsv" 
                     class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1.5"
                 >
-                    📥 {{ $isRtl ? 'ٹرائل بیلنس CSV ایکسپورٹ' : 'Export Trial Balance CSV' }}
+                    📥 {{ __('sms.ledger.export_trial_balance') }}
                 </button>
             @else
                 <button 
@@ -25,7 +25,7 @@
                     wire:click="exportDefaultersCsv" 
                     class="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm transition flex items-center gap-1.5"
                 >
-                    📥 {{ $isRtl ? 'ڈیفالٹرز فہرست CSV ایکسپورٹ' : 'Export Defaulters CSV' }}
+                    📥 {{ __('sms.ledger.export_defaulters') }}
                 </button>
             @endif
         </div>
@@ -38,14 +38,14 @@
             wire:click="$set('activeTab', 'trial_balance')" 
             class="py-3 px-5 text-sm font-semibold border-b-2 transition {{ $activeTab === 'trial_balance' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-800' }}"
         >
-            📊 {{ $isRtl ? 'ٹرائل بیلنس (میزان آزمائش)' : 'Trial Balance' }}
+            📊 {{ __('sms.ledger.tab_trial_balance') }}
         </button>
         <button 
             type="button" 
             wire:click="$set('activeTab', 'defaulters')" 
             class="py-3 px-5 text-sm font-semibold border-b-2 transition {{ $activeTab === 'defaulters' ? 'border-indigo-600 text-indigo-600' : 'border-transparent text-slate-500 hover:text-slate-800' }}"
         >
-            ⏳ {{ $isRtl ? 'نا دہندگان کی عمر بندی (ڈیفالٹرز)' : 'Defaulters Aging Analysis' }}
+            ⏳ {{ __('sms.ledger.tab_defaulters') }}
         </button>
     </div>
 
@@ -58,20 +58,18 @@
                     <span class="text-lg">{{ $tbData['isBalanced'] ? '⚖️' : '⚠️' }}</span>
                     <div>
                         <span class="font-bold text-sm">
-                            {{ $tbData['isBalanced'] 
-                                ? ($isRtl ? 'لیجر متوازن ہے — زیرو ڈرفٹ توازن تصدیق شدہ' : 'Ledger In Equilibrium — Total Debits Equal Total Credits') 
-                                : ($isRtl ? 'لیجر غیر متوازن ہے — براہ کرم عدم مطابقت چیک کریں' : 'Ledger Out of Balance — Discrepancy Detected') }}
+                            {{ $tbData['isBalanced'] ? __('sms.ledger.balanced_msg') : __('sms.ledger.unbalanced_msg') }}
                         </span>
                         <p class="text-xs opacity-80">
-                            {{ $isRtl ? 'کل ڈیبٹ:' : 'Total Debits:' }} PKR {{ number_format($tbData['totalDebits'], 2) }} | 
-                            {{ $isRtl ? 'کل کریڈٹ:' : 'Total Credits:' }} PKR {{ number_format($tbData['totalCredits'], 2) }}
+                            {{ __('sms.ledger.total_debits') }} PKR {{ number_format($tbData['totalDebits'], 2) }} | 
+                            {{ __('sms.ledger.total_credits') }} PKR {{ number_format($tbData['totalCredits'], 2) }}
                         </p>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-3">
                     <select wire:model.live="selectedFiscalYearId" class="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 font-medium">
-                        <option value="">{{ $isRtl ? 'تمام مالی سال' : 'All Fiscal Years' }}</option>
+                        <option value="">{{ __('sms.ledger.all_fiscal_years') }}</option>
                         @foreach($fiscalYears as $fy)
                             <option value="{{ $fy->id }}">{{ $fy->name }}</option>
                         @endforeach
@@ -85,12 +83,12 @@
                     <table class="w-full text-left text-xs text-slate-600">
                         <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
                             <tr>
-                                <th class="py-3 px-4">{{ $isRtl ? 'کوڈ' : 'Account Code' }}</th>
-                                <th class="py-3 px-4">{{ $isRtl ? 'کھاتہ نام' : 'Account Title' }}</th>
-                                <th class="py-3 px-4">{{ $isRtl ? 'قسم' : 'Classification' }}</th>
-                                <th class="py-3 px-4 text-right">{{ $isRtl ? 'ڈیبٹ (روپے)' : 'Debit (PKR)' }}</th>
-                                <th class="py-3 px-4 text-right">{{ $isRtl ? 'کریڈٹ (روپے)' : 'Credit (PKR)' }}</th>
-                                <th class="py-3 px-4 text-right">{{ $isRtl ? 'خالص بیلنس' : 'Net Balance' }}</th>
+                                <th class="py-3 px-4">{{ __('sms.ledger.col_code') }}</th>
+                                <th class="py-3 px-4">{{ __('sms.ledger.col_title') }}</th>
+                                <th class="py-3 px-4">{{ __('sms.ledger.col_type') }}</th>
+                                <th class="py-3 px-4 text-right">{{ __('sms.ledger.col_debit') }}</th>
+                                <th class="py-3 px-4 text-right">{{ __('sms.ledger.col_credit') }}</th>
+                                <th class="py-3 px-4 text-right">{{ __('sms.ledger.col_balance') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
