@@ -3,10 +3,10 @@
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
-                {{ $isRtl ? 'فیس اسٹرکچر اور کیٹیگری مینیجر' : 'Fee Structures & Categories' }}
+                {{ __('sms.fee_structures.title') }}
             </h1>
             <p class="text-sm text-slate-500 mt-1">
-                {{ $isRtl ? 'فیس کیٹیگریز اور کلاس وار فیس اسٹرکچر کی تشکیل' : 'Manage revenue heads, tuition pricing models, and class-wise fee schedules' }}
+                {{ __('sms.fee_structures.subtitle') }}
             </p>
         </div>
 
@@ -16,14 +16,14 @@
                 wire:click="$set('activeView', 'structures')" 
                 class="px-4 py-2 rounded-lg text-xs font-bold transition {{ $activeView === 'structures' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
             >
-                📋 {{ $isRtl ? 'فیس اسٹرکچرز' : 'Fee Structures' }}
+                📋 {{ __('sms.fee_structures.tab_structures') }}
             </button>
             <button 
                 type="button" 
                 wire:click="$set('activeView', 'categories')" 
                 class="px-4 py-2 rounded-lg text-xs font-bold transition {{ $activeView === 'categories' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}"
             >
-                🏷️ {{ $isRtl ? 'فیس کیٹیگریز' : 'Fee Categories' }}
+                🏷️ {{ __('sms.fee_structures.tab_categories') }}
             </button>
         </div>
     </div>
@@ -47,18 +47,18 @@
             <!-- Create Structure Form -->
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
                 <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
-                    {{ $isRtl ? 'نیا فیس اسٹرکچر بنائیں' : 'Create New Fee Schedule' }}
+                    {{ __('sms.fee_structures.create_title') }}
                 </h2>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Structure Title</label>
-                    <input type="text" wire:model.live="structureName" placeholder="e.g. Grade 9 Monthly Tuition 2026" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.fee_structures.structure_title') }}</label>
+                    <input type="text" wire:model.live="structureName" placeholder="{{ __('sms.fee_structures.structure_placeholder') }}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Target Class</label>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.fee_structures.target_class') }}</label>
                     <select wire:model.live="structureClassId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
-                        <option value="">All Classes / Unassigned</option>
+                        <option value="">{{ __('sms.fee_structures.all_classes') }}</option>
                         @foreach($classes as $c)
                             <option value="{{ $c->id }}">{{ $c->name }}</option>
                         @endforeach
@@ -66,7 +66,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Campus / Branch</label>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.fee_structures.campus_branch') }}</label>
                     <select wire:model.live="structureBranchId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                         @foreach($branches as $b)
                             <option value="{{ $b->id }}">{{ $b->name }}</option>
@@ -77,8 +77,8 @@
                 <!-- Fee Items Repeater -->
                 <div class="space-y-2 pt-2 border-t border-slate-100">
                     <div class="flex justify-between items-center">
-                        <label class="text-xs font-bold text-slate-700 uppercase">Fee Heads / Components</label>
-                        <button type="button" wire:click="addItemRow" class="text-xs text-indigo-600 font-semibold hover:underline">+ Add Head</button>
+                        <label class="text-xs font-bold text-slate-700 uppercase">{{ __('sms.fee_structures.fee_heads') }}</label>
+                        <button type="button" wire:click="addItemRow" class="text-xs text-indigo-600 font-semibold hover:underline">{{ __('sms.fee_structures.add_head') }}</button>
                     </div>
 
                     @foreach($structureItems as $idx => $item)
@@ -98,7 +98,7 @@
 
                 <div class="pt-2">
                     <button type="button" wire:click="createStructure" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-sm shadow transition">
-                        ✓ {{ $isRtl ? 'اسٹرکچر محفوظ کریں' : 'Save Fee Structure' }}
+                        ✓ {{ __('sms.fee_structures.save_structure') }}
                     </button>
                 </div>
             </div>
@@ -106,7 +106,7 @@
             <!-- Existing Structures List -->
             <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                 <div class="p-4 border-b border-slate-200 bg-slate-50/75">
-                    <h2 class="font-bold text-slate-900 text-sm">{{ $isRtl ? 'فعال فیس اسٹرکچرز' : 'Configured Fee Structures' }}</h2>
+                    <h2 class="font-bold text-slate-900 text-sm">{{ __('sms.fee_structures.configured_list') }}</h2>
                 </div>
 
                 <div class="divide-y divide-slate-100">
@@ -146,21 +146,21 @@
             <!-- Create Category Form -->
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
                 <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
-                    {{ $isRtl ? 'نئی فیس کیٹیگری' : 'Create Fee Category' }}
+                    {{ __('sms.fee_structures.create_category') }}
                 </h2>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Unique Code</label>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.fee_structures.category_code') }}</label>
                     <input type="text" wire:model.live="categoryCode" placeholder="e.g. LAB_FEE" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono uppercase">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Category Title</label>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.fee_structures.category_name') }}</label>
                     <input type="text" wire:model.live="categoryName" placeholder="e.g. Science Lab & Computing Fee" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">GL Revenue Account</label>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.fee_structures.income_account') }}</label>
                     <select wire:model.live="categoryRevenueAccountId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                         @foreach($revenueAccounts as $rev)
                             <option value="{{ $rev->id }}">{{ $rev->account_code }} - {{ $rev->account_name }}</option>
@@ -170,7 +170,7 @@
 
                 <div class="pt-2">
                     <button type="button" wire:click="createCategory" class="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-sm shadow transition">
-                        ✓ {{ $isRtl ? 'کیٹیگری محفوظ کریں' : 'Save Category' }}
+                        ✓ {{ __('sms.fee_structures.save_category') }}
                     </button>
                 </div>
             </div>
@@ -181,10 +181,10 @@
                     <table class="w-full text-left text-xs text-slate-600">
                         <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
                             <tr>
-                                <th class="py-3 px-4">Code</th>
-                                <th class="py-3 px-4">Title</th>
-                                <th class="py-3 px-4">Default GL Revenue Account</th>
-                                <th class="py-3 px-4 text-center">Status</th>
+                                <th class="py-3 px-4">{{ __('sms.fee_structures.col_code') }}</th>
+                                <th class="py-3 px-4">{{ __('sms.fee_structures.col_name') }}</th>
+                                <th class="py-3 px-4">{{ __('sms.fee_structures.col_account') }}</th>
+                                <th class="py-3 px-4 text-center">{{ __('sms.common.status') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">

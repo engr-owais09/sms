@@ -3,10 +3,10 @@
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
-                {{ $isRtl ? 'ماہانہ فیس واؤچر کنسول' : 'Monthly Fee Voucher Generation Console' }}
+                {{ __('sms.vouchers.title') }}
             </h1>
             <p class="text-sm text-slate-500 mt-1">
-                {{ $isRtl ? 'سکول کے طلباء کیلئے ماہانہ فیس واؤچرز کی خودکار اور بیچ جنریشن' : 'Batch generate idempotent monthly student fee invoices, barcode generation, and accounting accruals' }}
+                {{ __('sms.vouchers.subtitle') }}
             </p>
         </div>
     </div>
@@ -29,11 +29,11 @@
         <!-- Batch Parameters Form -->
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
             <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
-                {{ $isRtl ? 'بیچ جنریشن پیرامیٹرز' : 'Batch Voucher Parameters' }}
+                {{ __('sms.vouchers.parameters') }}
             </h2>
 
             <div>
-                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Campus / Branch</label>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.vouchers.campus_branch') }}</label>
                 <select wire:model.live="branchId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                     @foreach($branches as $b)
                         <option value="{{ $b->id }}">{{ $b->name }}</option>
@@ -42,7 +42,7 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Academic Session</label>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.vouchers.academic_session') }}</label>
                 <select wire:model.live="sessionId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                     @foreach($sessions as $s)
                         <option value="{{ $s->id }}">{{ $s->name }}</option>
@@ -51,7 +51,7 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Target Class</label>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.vouchers.target_class') }}</label>
                 <select wire:model.live="classId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                     @foreach($classes as $c)
                         <option value="{{ $c->id }}">{{ $c->name }}</option>
@@ -60,17 +60,17 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Billing Period (YYYY-MM)</label>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.vouchers.billing_period') }}</label>
                 <input type="month" wire:model.live="billingPeriod" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Issue Date</label>
+                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">{{ __('sms.vouchers.issue_date') }}</label>
                     <input type="date" wire:model.live="issueDate" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg">
                 </div>
                 <div>
-                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Due Date</label>
+                    <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">{{ __('sms.vouchers.due_date') }}</label>
                     <input type="date" wire:model.live="dueDate" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg">
                 </div>
             </div>
@@ -83,10 +83,10 @@
                     class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white font-bold rounded-lg text-sm shadow transition flex items-center justify-center gap-2"
                 >
                     <span wire:loading.remove>
-                        ⚡ {{ $isRtl ? 'واؤچرز تیار کریں' : 'Generate Class Vouchers' }}
+                        ⚡ {{ __('sms.vouchers.generate_btn') }}
                     </span>
                     <span wire:loading>
-                        ⏳ {{ $isRtl ? 'تیاری جاری ہے...' : 'Generating Vouchers...' }}
+                        ⏳ {{ __('sms.vouchers.generating') }}
                     </span>
                 </button>
             </div>
@@ -95,20 +95,20 @@
         <!-- Recent Invoices Table -->
         <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
             <div class="p-4 border-b border-slate-200 bg-slate-50/75">
-                <h2 class="font-bold text-slate-900 text-sm">{{ $isRtl ? 'حالیہ تیار شدہ واؤچرز' : 'Recently Generated Invoices' }}</h2>
+                <h2 class="font-bold text-slate-900 text-sm">{{ __('sms.vouchers.recent_invoices') }}</h2>
             </div>
 
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-600">
                     <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
                         <tr>
-                            <th class="py-3 px-4">Voucher #</th>
-                            <th class="py-3 px-4">Student</th>
-                            <th class="py-3 px-4">Period</th>
-                            <th class="py-3 px-4">Due Date</th>
-                            <th class="py-3 px-4 text-right">Amount</th>
-                            <th class="py-3 px-4 text-center">Status</th>
-                            <th class="py-3 px-4 text-center">Print</th>
+                            <th class="py-3 px-4">{{ __('sms.vouchers.col_voucher') }}</th>
+                            <th class="py-3 px-4">{{ __('sms.vouchers.col_student') }}</th>
+                            <th class="py-3 px-4">{{ __('sms.vouchers.col_period') }}</th>
+                            <th class="py-3 px-4">{{ __('sms.vouchers.col_due_date') }}</th>
+                            <th class="py-3 px-4 text-right">{{ __('sms.vouchers.col_amount') }}</th>
+                            <th class="py-3 px-4 text-center">{{ __('sms.vouchers.col_status') }}</th>
+                            <th class="py-3 px-4 text-center">{{ __('sms.vouchers.col_print') }}</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">

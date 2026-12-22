@@ -1,10 +1,10 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
         <h1 class="text-2xl font-bold text-slate-900">
-            {{ $isRtl ? 'امتحانی نمبرات کا اندراج' : 'Exam Marks Entry Console' }}
+            {{ __('sms.exams.marks_title') }}
         </h1>
         <p class="text-sm text-slate-500 mt-1">
-            {{ $isRtl ? 'مضمون اور سیکشن کے مطابق طلباء کے نمبرات درج کریں' : 'Enter subject marks with automatic max-marks validation and absent tracking' }}
+            {{ __('sms.exams.marks_subtitle') }}
         </p>
     </div>
 
@@ -17,7 +17,7 @@
 
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
         <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Exam Term</label>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.exams.exam_term') }}</label>
             <select wire:model.live="selectedTermId" wire:change="loadStudents" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                 @foreach($terms as $t)
                     <option value="{{ $t->id }}">{{ $t->name }}</option>
@@ -26,7 +26,7 @@
         </div>
 
         <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Paper / Subject</label>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.exams.paper_subject') }}</label>
             <select wire:model.live="selectedPaperId" wire:change="loadStudents" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                 @foreach($papers as $p)
                     <option value="{{ $p->id }}">{{ $p->subject->name ?? '' }} (Max {{ number_format($p->max_marks, 0) }})</option>
@@ -35,7 +35,7 @@
         </div>
 
         <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Section</label>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.exams.section') }}</label>
             <select wire:model.live="selectedSectionId" wire:change="loadStudents" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                 @foreach($sections as $s)
                     <option value="{{ $s->id }}">{{ $s->schoolClass->name ?? '' }} - {{ $s->name }}</option>
@@ -44,7 +44,7 @@
         </div>
 
         <button type="button" wire:click="loadStudents" class="py-2 px-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg text-sm">
-            Load Students
+            {{ __('sms.exams.load_students') }}
         </button>
     </div>
 
@@ -53,11 +53,11 @@
             <table class="w-full text-left text-xs text-slate-600">
                 <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
                     <tr>
-                        <th class="py-3 px-4">Admission #</th>
-                        <th class="py-3 px-4">Student Name</th>
-                        <th class="py-3 px-4">Absent</th>
-                        <th class="py-3 px-4">Marks Obtained</th>
-                        <th class="py-3 px-4">Remarks</th>
+                        <th class="py-3 px-4">{{ __('sms.exams.col_admission') }}</th>
+                        <th class="py-3 px-4">{{ __('sms.exams.col_student') }}</th>
+                        <th class="py-3 px-4">{{ __('sms.exams.col_absent') }}</th>
+                        <th class="py-3 px-4">{{ __('sms.exams.col_marks') }}</th>
+                        <th class="py-3 px-4">{{ __('sms.exams.col_remarks') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -77,7 +77,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="py-8 text-center text-slate-400">No students loaded.</td>
+                            <td colspan="5" class="py-8 text-center text-slate-400">{{ __('sms.exams.no_students') }}</td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -87,7 +87,7 @@
         @if(!empty($markRows))
             <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
                 <button type="button" wire:click="saveMarks" class="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-sm">
-                    ✓ Save & Submit Marks
+                    ✓ {{ __('sms.exams.save_marks') }}
                 </button>
             </div>
         @endif

@@ -1,8 +1,8 @@
 <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex justify-between items-center">
         <div>
-            <h1 class="text-2xl font-bold text-slate-900">SaaS Subscription Plans</h1>
-            <p class="text-sm text-slate-500 mt-1">Manage EduCore pricing tiers, branch/student quotas, and module feature gates</p>
+            <h1 class="text-2xl font-bold text-slate-900">{{ __('sms.super_admin.plans_title') }}</h1>
+            <p class="text-sm text-slate-500 mt-1">{{ __('sms.super_admin.plans_subtitle') }}</p>
         </div>
         <button type="button" wire:click="seedDefaults" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold">
             ⚡ Seed Default Tiers

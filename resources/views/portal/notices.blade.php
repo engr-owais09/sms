@@ -3,8 +3,8 @@
 @section('content')
 <div class="max-w-5xl mx-auto space-y-6">
     <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-        <h1 class="text-xl font-bold text-slate-900">Campus Notice Board</h1>
-        <p class="text-xs text-slate-500 mt-1">Publish bilingual notices to parents, students, and staff.</p>
+        <h1 class="text-xl font-bold text-slate-900">{{ __('sms.portals.notice_board_title') }}</h1>
+        <p class="text-xs text-slate-500 mt-1">{{ __('sms.portals.notice_board_subtitle') }}</p>
     </div>
 
     @if(session('status'))
@@ -14,18 +14,18 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <form method="POST" action="{{ route('tenant.notices.store') }}" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
             @csrf
-            <h2 class="text-sm font-bold text-slate-900">Publish Notice</h2>
-            <input type="text" name="title" required placeholder="Title (English)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
-            <input type="text" name="title_ur" placeholder="Title (Urdu optional)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
-            <textarea name="body" required rows="3" placeholder="Message (English)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"></textarea>
-            <textarea name="body_ur" rows="2" placeholder="Message (Urdu optional)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"></textarea>
+            <h2 class="text-sm font-bold text-slate-900">{{ __('sms.portals.publish_notice') }}</h2>
+            <input type="text" name="title" required placeholder="{{ __('sms.portals.title_en') }}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+            <input type="text" name="title_ur" placeholder="{{ __('sms.portals.title_ur') }}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+            <textarea name="body" required rows="3" placeholder="{{ __('sms.portals.body_en') }}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"></textarea>
+            <textarea name="body_ur" rows="2" placeholder="{{ __('sms.portals.body_ur') }}" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg"></textarea>
             <select name="audience" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
-                <option value="all">All</option>
-                <option value="parents">Parents</option>
-                <option value="students">Students</option>
-                <option value="staff">Staff</option>
+                <option value="all">{{ __('sms.portals.audience_all') }}</option>
+                <option value="parents">{{ __('sms.portals.audience_parents') }}</option>
+                <option value="students">{{ __('sms.portals.audience_students') }}</option>
+                <option value="staff">{{ __('sms.portals.audience_staff') }}</option>
             </select>
-            <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white text-xs font-bold rounded-lg">Publish Notice</button>
+            <button type="submit" class="w-full py-2.5 bg-indigo-600 text-white text-xs font-bold rounded-lg">{{ __('sms.portals.publish_notice') }}</button>
         </form>
 
         <div class="lg:col-span-2 space-y-3">

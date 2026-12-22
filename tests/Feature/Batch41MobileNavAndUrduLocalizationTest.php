@@ -190,4 +190,53 @@ class Batch41MobileNavAndUrduLocalizationTest extends TestCase
             ->assertSee(__('sms.assessments.title', [], 'ur'))
             ->assertSee(__('sms.assessments.create_assessment', [], 'ur'));
     }
+
+    public function test_ui_labels_use_plain_professional_wording_without_developer_jargon_in_en_and_ur(): void
+    {
+        $this->actingAs($this->owner);
+
+        // English checks
+        $dashboardEn = $this->get('http://pilot-urdu.educore.test/?lang=en');
+        $dashboardEn->assertOk();
+        $dashboardEn->assertSee('Fee Collection');
+        $dashboardEn->assertSee('Private Campus Workspace');
+        $dashboardEn->assertDontSee('Finance POS');
+        $dashboardEn->assertDontSee('Database RLS Protected');
+
+        App::setLocale('en');
+        Livewire::test(TenantStaffManager::class)
+            ->assertSee('Add staff accounts and assign their roles and permissions')
+            ->assertDontSee('team-scoped RBAC');
+
+        Livewire::test(StudentDirectory::class)
+            ->assertSee('Manage student profiles, guardian contacts, and class enrollments.')
+            ->assertDontSee('encrypted PII');
+
+        Livewire::test(ExpenseAndRefundConsole::class)
+            ->assertSee('Refund Approvals')
+            ->assertDontSee('Refunds (Maker-Checker)');
+
+        Livewire::test(\App\Modules\Finance\Livewire\CashierShiftManager::class)
+            ->assertSee('Open and close counter shifts, count cash, and reconcile daily collections')
+            ->assertDontSee('variance GL posting');
+
+        Livewire::test(\App\Modules\Finance\Livewire\FeeStructureManager::class)
+            ->set('activeView', 'categories')
+            ->assertSee('Income Account')
+            ->assertDontSee('GL Revenue Account');
+
+        // Urdu checks
+        $dashboardUr = $this->get('http://pilot-urdu.educore.test/?lang=ur');
+        $dashboardUr->assertOk();
+        $dashboardUr->assertSee('فیس وصولی');
+        $dashboardUr->assertSee('نجی کیمپس ورک اسپیس');
+
+        App::setLocale('ur');
+        Livewire::test(ExpenseAndRefundConsole::class)
+            ->assertSee('ریفنڈ منظوری');
+
+        Livewire::test(\App\Modules\Finance\Livewire\FeeStructureManager::class)
+            ->set('activeView', 'categories')
+            ->assertSee('آمدنی کا کھاتہ');
+    }
 }

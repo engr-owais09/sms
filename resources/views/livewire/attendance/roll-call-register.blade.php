@@ -2,16 +2,16 @@
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">
-                {{ $isRtl ? 'حاضری رجسٹر (رول کال)' : 'Roll Call Attendance Register' }}
+                {{ __('sms.attendance.register_title') }}
             </h1>
             <p class="text-sm text-slate-500 mt-1">
-                {{ $isRtl ? 'روزانہ اسکول حاضری اور اکیڈمی لیکچر حاضری' : 'Fast daily school roll call and academy batch lecture attendance' }}
+                {{ __('sms.attendance.register_subtitle') }}
             </p>
         </div>
 
         <div class="flex items-center gap-2">
             <button type="button" wire:click="markAllPresent" class="px-3 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-bold hover:bg-emerald-100">
-                ✓ {{ $isRtl ? 'سب کو حاضر کریں' : 'Mark All Present' }}
+                ✓ {{ __('sms.attendance.mark_all_present') }}
             </button>
         </div>
     </div>
@@ -26,16 +26,16 @@
     <!-- Filters -->
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
         <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Mode</label>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.attendance.mode') }}</label>
             <select wire:model.live="domainMode" wire:change="loadRoster" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
-                <option value="school">School Section</option>
-                <option value="academy">Academy Batch</option>
+                <option value="school">{{ __('sms.attendance.mode_school') }}</option>
+                <option value="academy">{{ __('sms.attendance.mode_academy') }}</option>
             </select>
         </div>
 
         @if($domainMode === 'school')
             <div>
-                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Section</label>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.attendance.section') }}</label>
                 <select wire:model.live="schoolSectionId" wire:change="loadRoster" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                     @foreach($sections as $sec)
                         <option value="{{ $sec->id }}">{{ $sec->schoolClass->name ?? '' }} - {{ $sec->name }}</option>
@@ -44,7 +44,7 @@
             </div>
         @else
             <div>
-                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Academy Batch</label>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.attendance.academy_batch') }}</label>
                 <select wire:model.live="academyBatchId" wire:change="loadRoster" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
                     @foreach($batches as $b)
                         <option value="{{ $b->id }}">{{ $b->name }}</option>
@@ -54,13 +54,13 @@
         @endif
 
         <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Date</label>
+            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.attendance.date') }}</label>
             <input type="date" wire:model.live="attendanceDate" wire:change="loadRoster" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
         </div>
 
         <div>
             <button type="button" wire:click="loadRoster" class="w-full py-2 px-4 bg-slate-800 hover:bg-slate-900 text-white font-bold rounded-lg text-sm">
-                {{ $isRtl ? 'فہرست لوڈ کریں' : 'Load Roster' }}
+                {{ __('sms.attendance.load_roster') }}
             </button>
         </div>
     </div>
@@ -71,10 +71,10 @@
             <table class="w-full text-left text-xs text-slate-600">
                 <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
                     <tr>
-                        <th class="py-3 px-4">Admission #</th>
-                        <th class="py-3 px-4">Student Name</th>
-                        <th class="py-3 px-4">Status</th>
-                        <th class="py-3 px-4">Remarks</th>
+                        <th class="py-3 px-4">{{ __('sms.attendance.col_admission') }}</th>
+                        <th class="py-3 px-4">{{ __('sms.attendance.col_student') }}</th>
+                        <th class="py-3 px-4">{{ __('sms.attendance.col_status') }}</th>
+                        <th class="py-3 px-4">{{ __('sms.attendance.col_remarks') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -84,10 +84,10 @@
                             <td class="py-3 px-4 font-semibold text-slate-800">{{ $row['full_name'] }}</td>
                             <td class="py-3 px-4">
                                 <select wire:model.live="roster.{{ $idx }}.status" class="px-2.5 py-1 border border-slate-300 rounded text-xs font-semibold">
-                                    <option value="present">Present</option>
-                                    <option value="absent">Absent</option>
-                                    <option value="late">Late</option>
-                                    <option value="excused">Excused</option>
+                                    <option value="present">{{ __('sms.attendance.present') }}</option>
+                                    <option value="absent">{{ __('sms.attendance.absent') }}</option>
+                                    <option value="late">{{ __('sms.attendance.late') }}</option>
+                                    <option value="excused">{{ __('sms.attendance.excused') }}</option>
                                     @if($domainMode === 'school')
                                         <option value="half_day">Half Day</option>
                                     @endif

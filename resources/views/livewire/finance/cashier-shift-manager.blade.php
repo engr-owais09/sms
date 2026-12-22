@@ -3,10 +3,10 @@
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900 tracking-tight">
-                {{ $isRtl ? 'کیشیر شفٹ اور بلائنڈ ریکونسیلی ایشن' : 'Cashier Shifts & Blind Reconciliation' }}
+                {{ __('sms.shifts.title') }}
             </h1>
             <p class="text-sm text-slate-500 mt-1">
-                {{ $isRtl ? 'شفٹ کا آغاز، کاؤنٹر نقد گنتی اور سپروائزر تصدیق' : 'Shift opening, blind denomination counting, supervisor reconciliation, and variance GL posting' }}
+                {{ __('sms.shifts.subtitle') }}
             </p>
         </div>
     </div>
@@ -33,12 +33,12 @@
                 <!-- Open New Shift Card -->
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
                     <h2 class="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
-                        {{ $isRtl ? 'نئی کیشیر شفٹ کھولیں' : 'Open New Shift' }}
+                        {{ __('sms.shifts.open_shift') }}
                     </h2>
 
                     <div>
                         <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">
-                            {{ $isRtl ? 'افتتاحی فلوٹ / نقد رقم (روپے)' : 'Opening Cash Float (PKR)' }}
+                            {{ __('sms.shifts.opening_float') }}
                         </label>
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-bold text-sm">PKR</span>
@@ -53,12 +53,12 @@
 
                     <div>
                         <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">
-                            {{ $isRtl ? 'نوٹس / تفصیلات' : 'Opening Notes' }}
+                            {{ __('sms.shifts.opening_notes') }}
                         </label>
                         <textarea 
                             wire:model.live="openingNotes" 
                             rows="2" 
-                            placeholder="Optional shift notes..."
+                            placeholder="{{ __('sms.shifts.opening_notes_placeholder') }}"
                             class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
                         ></textarea>
                     </div>
@@ -68,7 +68,7 @@
                         wire:click="openShift" 
                         class="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow-sm transition flex items-center justify-center gap-2"
                     >
-                        🟢 {{ $isRtl ? 'شفٹ شروع کریں' : 'Start Cashier Shift' }}
+                        🟢 {{ __('sms.shifts.start_shift') }}
                     </button>
                 </div>
             @else
@@ -76,7 +76,7 @@
                 <div class="bg-white rounded-xl shadow-sm border border-emerald-200 p-5 space-y-4">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                         <h2 class="text-base font-bold text-slate-900">
-                            {{ $isRtl ? 'فعال کیشیر شفٹ' : 'Current Active Shift' }}
+                            {{ __('sms.shifts.current_shift') }}
                         </h2>
                         <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
                             {{ strtoupper($activeSession->status) }}
@@ -104,7 +104,7 @@
                             wire:click="openCloseModal" 
                             class="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-lg shadow-sm transition flex items-center justify-center gap-2"
                         >
-                            🔒 {{ $isRtl ? 'بلائنڈ کاؤنٹ سے شفٹ بند کریں' : 'Close Shift (Blind Count)' }}
+                            🔒 {{ __('sms.shifts.close_shift') }}
                         </button>
                     </div>
                 </div>
@@ -115,7 +115,7 @@
                 <div class="bg-slate-50 rounded-xl border border-indigo-200 p-5 space-y-4 shadow-sm">
                     <div class="flex justify-between items-center border-b border-slate-200 pb-2">
                         <h3 class="font-bold text-slate-900 text-sm">
-                            {{ $isRtl ? 'فزیکل کیش کاؤنٹر (بلائنڈ ریکونسیلی ایشن)' : 'Physical Cash Denomination Count' }}
+                            {{ __('sms.shifts.cash_count_title') }}
                         </h3>
                         <button type="button" wire:click="$set('showBlindCloseModal', false)" class="text-slate-400 hover:text-slate-600 text-sm font-bold">✕</button>
                     </div>
@@ -174,7 +174,7 @@
                         wire:click="submitBlindClose" 
                         class="w-full py-2 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-sm shadow transition"
                     >
-                        🔒 {{ $isRtl ? 'شمار مکمل اور شفٹ بند کریں' : 'Confirm Blind Close' }}
+                        🔒 {{ __('sms.shifts.submit_count') }}
                     </button>
                 </div>
             @endif
@@ -185,7 +185,7 @@
             <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                 <div class="p-4 border-b border-slate-200 bg-slate-50/75 flex justify-between items-center">
                     <h2 class="font-bold text-slate-900 text-sm">
-                        {{ $isRtl ? 'حالیہ کیشیر شفٹ سیشنز اور تصدیق' : 'Recent Shift Sessions & Supervisor Verification' }}
+                        {{ __('sms.shifts.shift_history') }}
                     </h2>
                 </div>
 
@@ -193,13 +193,13 @@
                     <table class="w-full text-left text-xs text-slate-600">
                         <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
                             <tr>
-                                <th class="py-3 px-3">{{ $isRtl ? 'سیشن' : 'Session' }}</th>
-                                <th class="py-3 px-3">{{ $isRtl ? 'کیشیر' : 'Cashier' }}</th>
-                                <th class="py-3 px-3">{{ $isRtl ? 'حیثیت' : 'Status' }}</th>
-                                <th class="py-3 px-3 text-right">{{ $isRtl ? 'شمار شدہ' : 'Counted' }}</th>
+                                <th class="py-3 px-3">{{ __('sms.shifts.col_code') }}</th>
+                                <th class="py-3 px-3">{{ __('sms.shifts.col_cashier') }}</th>
+                                <th class="py-3 px-3">{{ __('sms.shifts.col_status') }}</th>
+                                <th class="py-3 px-3 text-right">{{ __('sms.shifts.col_declared') }}</th>
                                 <th class="py-3 px-3 text-right">{{ $isRtl ? 'متوقع' : 'Expected' }}</th>
-                                <th class="py-3 px-3 text-right">{{ $isRtl ? 'فرق' : 'Variance' }}</th>
-                                <th class="py-3 px-3 text-center">{{ $isRtl ? 'کارروائی' : 'Action' }}</th>
+                                <th class="py-3 px-3 text-right">{{ __('sms.shifts.col_variance') }}</th>
+                                <th class="py-3 px-3 text-center">{{ __('sms.shifts.col_actions') }}</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">

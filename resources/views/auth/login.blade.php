@@ -8,10 +8,10 @@
                 E
             </span>
             <h1 class="text-2xl font-bold text-slate-900">
-                {{ $isRtl ? 'ایجوکور لاگ ان' : 'Sign In to EduCore' }}
+                {{ __('sms.auth.title') }}
             </h1>
             <p class="text-sm text-slate-500 mt-1">
-                {{ $tenant ? $tenant->name : ($isRtl ? 'سپر ایڈمن کنٹرول پلین' : 'Platform Control Plane') }}
+                {{ $tenant ? $tenant->name : __('sms.auth.platform_subtitle') }}
             </p>
         </div>
 
@@ -26,7 +26,7 @@
 
             <div>
                 <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">
-                    {{ $isRtl ? 'ای میل ایڈریس' : 'Email Address' }}
+                    {{ __('sms.auth.email') }}
                 </label>
                 <input
                     type="email"
@@ -41,7 +41,7 @@
 
             <div>
                 <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">
-                    {{ $isRtl ? 'پاس ورڈ' : 'Password' }}
+                    {{ __('sms.auth.password') }}
                 </label>
                 <input
                     type="password"
@@ -54,7 +54,7 @@
             <div class="flex items-center justify-between text-xs">
                 <label class="flex items-center gap-2 text-slate-600">
                     <input type="checkbox" name="remember" class="rounded text-indigo-600">
-                    <span>{{ $isRtl ? 'مجھے یاد رکھیں' : 'Remember me' }}</span>
+                    <span>{{ __('sms.auth.remember_me') }}</span>
                 </label>
             </div>
 
@@ -62,7 +62,7 @@
                 type="submit"
                 class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg shadow-sm transition text-sm"
             >
-                {{ $isRtl ? 'لاگ ان کریں' : 'Sign In' }}
+                {{ __('sms.auth.submit') }}
             </button>
         </form>
     </div>

@@ -5,7 +5,7 @@
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
             <h1 class="text-xl sm:text-2xl font-bold text-slate-900">
-                {{ ($currentLocale ?? 'en') === 'ur' ? 'والدین پورٹل' : 'Parent & Guardian Portal' }}
+                {{ __('sms.portals.parent_title') }}
             </h1>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">{{ $tenant->name }}</p>
         </div>
@@ -37,30 +37,30 @@
                     <div class="grid grid-cols-3 gap-3 mt-4 text-center">
                         <div class="p-3 rounded-lg bg-emerald-50 text-emerald-800">
                             <div class="text-lg font-bold">{{ $attendanceSummary['present'] ?? 0 }}</div>
-                            <div class="text-[11px] font-semibold">Present</div>
+                            <div class="text-[11px] font-semibold">{{ __('sms.portals.present') }}</div>
                         </div>
                         <div class="p-3 rounded-lg bg-rose-50 text-rose-800">
                             <div class="text-lg font-bold">{{ $attendanceSummary['absent'] ?? 0 }}</div>
-                            <div class="text-[11px] font-semibold">Absent</div>
+                            <div class="text-[11px] font-semibold">{{ __('sms.portals.absent') }}</div>
                         </div>
                         <div class="p-3 rounded-lg bg-amber-50 text-amber-800">
                             <div class="text-lg font-bold">{{ $attendanceSummary['leave'] ?? 0 }}</div>
-                            <div class="text-[11px] font-semibold">Leave</div>
+                            <div class="text-[11px] font-semibold">{{ __('sms.portals.leave') }}</div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Fee Vouchers -->
                 <div class="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">
-                    <div class="px-5 py-3 border-b border-slate-200 font-bold text-sm text-slate-900">Fee Vouchers</div>
+                    <div class="px-5 py-3 border-b border-slate-200 font-bold text-sm text-slate-900">{{ __('sms.portals.fee_vouchers') }}</div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-start text-xs text-slate-600">
                             <thead class="bg-slate-50 border-b border-slate-200 font-semibold">
                                 <tr>
-                                    <th class="py-2.5 px-4 text-start">Invoice #</th>
-                                    <th class="py-2.5 px-4 text-start">Period</th>
-                                    <th class="py-2.5 px-4 text-end">Total</th>
-                                    <th class="py-2.5 px-4 text-start">Status</th>
+                                    <th class="py-2.5 px-4 text-start">{{ __('sms.portals.col_invoice') }}</th>
+                                    <th class="py-2.5 px-4 text-start">{{ __('sms.portals.col_period') }}</th>
+                                    <th class="py-2.5 px-4 text-end">{{ __('sms.portals.col_total') }}</th>
+                                    <th class="py-2.5 px-4 text-start">{{ __('sms.portals.col_status') }}</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
@@ -72,7 +72,7 @@
                                         <td class="py-2.5 px-4 uppercase font-bold">{{ $inv->status }}</td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="4" class="py-6 text-center text-slate-400">No vouchers issued yet.</td></tr>
+                                    <tr><td colspan="4" class="py-6 text-center text-slate-400">{{ __('sms.portals.no_vouchers') }}</td></tr>
                                 @endforelse
                             </tbody>
                         </table>

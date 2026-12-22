@@ -2,34 +2,34 @@
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
             <h1 class="text-2xl font-bold text-slate-900">
-                {{ $isRtl ? 'حاضری کے تجزیات اور رپورٹس' : 'Attendance Analytics & Chronic Absentees' }}
+                {{ __('sms.attendance.analytics_title') }}
             </h1>
             <p class="text-sm text-slate-500 mt-1">
-                {{ $isRtl ? 'مجموعی حاضری کا خلاصہ اور 75% سے کم حاضری والے طلباء' : 'Campus attendance summary and automated low-attendance alerts' }}
+                {{ __('sms.attendance.analytics_subtitle') }}
             </p>
         </div>
 
         <button type="button" wire:click="exportChronicAbsenteesCsv" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shadow-sm">
-            📥 {{ $isRtl ? 'CSV ایکسپورٹ' : 'Export Low-Attendance CSV' }}
+            📥 {{ __('sms.attendance.export_csv') }}
         </button>
     </div>
 
     <!-- Summary Cards -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <span class="text-xs uppercase font-semibold text-emerald-600 block">Present</span>
+            <span class="text-xs uppercase font-semibold text-emerald-600 block">{{ __('sms.attendance.present') }}</span>
             <span class="text-2xl font-bold text-slate-900 mt-1 block">{{ $analytics['summary']['present'] }}</span>
         </div>
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <span class="text-xs uppercase font-semibold text-rose-600 block">Absent</span>
+            <span class="text-xs uppercase font-semibold text-rose-600 block">{{ __('sms.attendance.absent') }}</span>
             <span class="text-2xl font-bold text-slate-900 mt-1 block">{{ $analytics['summary']['absent'] }}</span>
         </div>
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <span class="text-xs uppercase font-semibold text-amber-600 block">Late</span>
+            <span class="text-xs uppercase font-semibold text-amber-600 block">{{ __('sms.attendance.late') }}</span>
             <span class="text-2xl font-bold text-slate-900 mt-1 block">{{ $analytics['summary']['late'] }}</span>
         </div>
         <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
-            <span class="text-xs uppercase font-semibold text-indigo-600 block">Excused</span>
+            <span class="text-xs uppercase font-semibold text-indigo-600 block">{{ __('sms.attendance.excused') }}</span>
             <span class="text-2xl font-bold text-slate-900 mt-1 block">{{ $analytics['summary']['excused'] }}</span>
         </div>
     </div>
@@ -37,16 +37,16 @@
     <!-- Chronic Absentees Table -->
     <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
         <div class="p-4 border-b border-slate-200 bg-slate-50">
-            <h2 class="font-bold text-slate-900 text-sm">Students Below {{ $thresholdPercentage }}% Attendance</h2>
+            <h2 class="font-bold text-slate-900 text-sm">{{ __('sms.attendance.below_threshold', ['rate' => $thresholdPercentage]) }}</h2>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-xs text-slate-600">
                 <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
                     <tr>
-                        <th class="py-3 px-4">Admission #</th>
-                        <th class="py-3 px-4">Student Name</th>
-                        <th class="py-3 px-4 text-center">Attended / Total</th>
-                        <th class="py-3 px-4 text-right">Attendance Rate</th>
+                        <th class="py-3 px-4">{{ __('sms.attendance.col_admission') }}</th>
+                        <th class="py-3 px-4">{{ __('sms.attendance.col_student') }}</th>
+                        <th class="py-3 px-4 text-center">{{ __('sms.attendance.col_attended_total') }}</th>
+                        <th class="py-3 px-4 text-right">{{ __('sms.attendance.col_rate') }}</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100">
@@ -59,7 +59,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4" class="py-8 text-center text-slate-400">No students below {{ $thresholdPercentage }}% threshold.</td>
+                            <td colspan="4" class="py-8 text-center text-slate-400">{{ __('sms.attendance.no_low_attendance', ['rate' => $thresholdPercentage]) }}</td>
                         </tr>
                     @endforelse
                 </tbody>
