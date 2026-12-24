@@ -62,10 +62,50 @@
             border-color: #334155 !important;
             color: #e2e8f0 !important;
         }
-        [data-theme="dark"] .bg-indigo-50 {
+        [data-theme="dark"] .bg-indigo-50,
+        [data-theme="dark"] .bg-indigo-50\/40 {
             background-color: rgba(99, 102, 241, 0.18) !important;
             color: #c7d2fe !important;
             border-color: rgba(99, 102, 241, 0.35) !important;
+        }
+        [data-theme="dark"] .bg-amber-50,
+        [data-theme="dark"] .bg-amber-50\/40,
+        [data-theme="dark"] .bg-amber-100 {
+            background-color: rgba(217, 119, 6, 0.18) !important;
+            border-color: rgba(245, 158, 11, 0.45) !important;
+        }
+        [data-theme="dark"] .bg-emerald-50,
+        [data-theme="dark"] .bg-emerald-100 {
+            background-color: rgba(16, 185, 129, 0.16) !important;
+            border-color: rgba(52, 211, 153, 0.4) !important;
+        }
+        [data-theme="dark"] .text-amber-800,
+        [data-theme="dark"] .text-amber-900 {
+            color: #fde68a !important;
+        }
+        [data-theme="dark"] .text-emerald-700,
+        [data-theme="dark"] .text-emerald-800 {
+            color: #6ee7b7 !important;
+        }
+        [data-theme="dark"] .text-indigo-600,
+        [data-theme="dark"] .text-indigo-700,
+        [data-theme="dark"] .text-indigo-800 {
+            color: #c7d2fe !important;
+        }
+        [data-theme="dark"] .border-indigo-100,
+        [data-theme="dark"] .border-indigo-200,
+        [data-theme="dark"] .border-indigo-300,
+        [data-theme="dark"] .border-indigo-400 {
+            border-color: rgba(129, 140, 248, 0.45) !important;
+        }
+        [data-theme="dark"] .border-amber-200,
+        [data-theme="dark"] .border-amber-300,
+        [data-theme="dark"] .border-amber-400 {
+            border-color: rgba(245, 158, 11, 0.45) !important;
+        }
+        [data-theme="dark"] .ring-indigo-100,
+        [data-theme="dark"] .ring-amber-200\/70 {
+            --tw-ring-color: rgba(129, 140, 248, 0.3) !important;
         }
         [data-theme="dark"] .bg-slate-50,
         [data-theme="dark"] .bg-slate-100 {

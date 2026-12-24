@@ -39,6 +39,7 @@ Route::get('/', function () {
 
     $plans = \App\Modules\SuperAdmin\Models\SubscriptionPlan::query()
         ->where('is_active', true)
+        ->orderBy('sort_order')
         ->orderBy('price_pkr')
         ->get();
 

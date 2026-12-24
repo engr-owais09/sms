@@ -33,9 +33,7 @@ class SubscriptionBillingService
                 ->update(['status' => 'cancelled']);
 
             $start = now()->toDateString();
-            $end = $plan->billing_cycle === 'yearly'
-                ? now()->addYear()->toDateString()
-                : now()->addMonth()->toDateString();
+            $end = now()->addMonths($plan->durationMonths())->toDateString();
 
             $sub = TenantSubscription::create([
                 'tenant_id' => $tenant->id,
@@ -86,9 +84,13 @@ class SubscriptionBillingService
 
             $base = (float) $subscription->plan->price_pkr;
             $perStudentRate = (float) $subscription->plan->per_student_rate_pkr;
-            $includedStudents = $subscription->effectiveMaxStudents();
-            $overageStudents = max(0, $studentCount - $includedStudents);
-            $overage = round($overageStudents * $perStudentRate, 2);
+            if ($subscription->plan->isPerStudentRent()) {
+                $overage = round($studentCount * $perStudentRate * $subscription->plan->durationMonths(), 2);
+            } else {
+                $includedStudents = $subscription->effectiveMaxStudents();
+                $overageStudents = max(0, $studentCount - $includedStudents);
+                $overage = round($overageStudents * $perStudentRate, 2);
+            }
 
             $total = max(0.00, round($base + $overage - $discountPkr, 2));
             $invNumber = 'SAAS-' . now()->format('Ym') . '-' . strtoupper(substr(uniqid(), -6));

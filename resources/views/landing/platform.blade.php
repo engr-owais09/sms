@@ -117,7 +117,10 @@
 
     <!-- Pricing Plans -->
     @if(isset($plans) && $plans->count() > 0)
-        <section class="space-y-6">
+        @php
+            $estimatorPlans = $plans->where('pricing_model', 'base_plus_student')->values();
+        @endphp
+        <section id="pricing" class="space-y-8">
             <div class="text-center max-w-2xl mx-auto">
                 <h2 class="text-2xl sm:text-3xl font-bold text-slate-900">
                     {{ __('sms.landing.platform.pricing_heading') }}
@@ -127,34 +130,243 @@
                 </p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                @foreach($plans as $plan)
-                    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col justify-between gap-6">
-                        <div class="space-y-3">
-                            <div class="text-sm font-bold text-indigo-600 uppercase tracking-wider">{{ $plan->name }}</div>
-                            <div class="flex items-baseline gap-1">
-                                <span class="text-3xl font-extrabold text-slate-900 font-mono">PKR {{ number_format((float) $plan->price_pkr) }}</span>
-                                <span class="text-xs text-slate-500">
-                                    {{ $plan->billing_cycle === 'yearly' ? __('sms.landing.platform.per_year') : __('sms.landing.platform.per_month') }}
-                                </span>
+            <!-- Billing Term Filter Bar -->
+            <div class="flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label="Billing term filter">
+                <button type="button" data-plan-filter="all" class="plan-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-indigo-600 text-white border border-indigo-600 shadow-sm transition">
+                    {{ __('sms.landing.platform.tab_all') }}
+                </button>
+                <button type="button" data-plan-filter="monthly" class="plan-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-indigo-300 transition">
+                    {{ __('sms.landing.platform.tab_monthly') }}
+                </button>
+                <button type="button" data-plan-filter="yearly" class="plan-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-indigo-300 transition">
+                    {{ __('sms.landing.platform.tab_yearly') }}
+                </button>
+                <button type="button" data-plan-filter="biennial" class="plan-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-indigo-300 transition">
+                    {{ __('sms.landing.platform.tab_biennial') }}
+                </button>
+                <button type="button" data-plan-filter="triennial" class="plan-filter-btn px-4 py-2 rounded-full text-xs font-bold bg-amber-50 text-amber-900 border border-amber-300 hover:bg-amber-100 transition">
+                    🔥 {{ __('sms.landing.platform.tab_triennial') }}
+                </button>
+            </div>
+
+            <!-- Live Per-Student Rent Estimator -->
+            @if($estimatorPlans->count() > 0)
+                <div class="bg-white rounded-2xl border border-indigo-200 p-6 shadow-sm space-y-5">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold text-slate-900">{{ __('sms.landing.platform.estimator_title') }}</h3>
+                            <p class="text-xs text-slate-500 mt-0.5">{{ __('sms.landing.platform.estimator_subtitle') }}</p>
+                        </div>
+                        <div class="flex items-center gap-3 bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-2.5 shrink-0">
+                            <span class="text-xs font-semibold text-indigo-800">{{ __('sms.landing.platform.active_students') }}:</span>
+                            <span id="student-count-value" dir="ltr" class="text-lg font-extrabold text-indigo-700 font-mono">150</span>
+                        </div>
+                    </div>
+
+                    <div dir="ltr">
+                        <input
+                            type="range"
+                            id="student-count-slider"
+                            min="25"
+                            max="1000"
+                            step="25"
+                            value="150"
+                            class="w-full accent-indigo-600 cursor-pointer"
+                            aria-label="{{ __('sms.landing.platform.active_students') }}"
+                        >
+                        <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1">
+                            <span>25</span>
+                            <span>250</span>
+                            <span>500</span>
+                            <span>750</span>
+                            <span>1,000</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        @foreach($estimatorPlans as $ep)
+                            @php
+                                $effBase = $ep->effectiveMonthlyBasePkr();
+                                $rate = (float) $ep->per_student_rate_pkr;
+                            @endphp
+                            <div
+                                class="estimator-card rounded-xl border p-4 space-y-1.5 {{ $ep->promo_price_pkr !== null ? 'border-amber-300 bg-amber-50/40' : ($ep->is_featured ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200 bg-slate-50') }}"
+                                data-monthly-base="{{ $effBase }}"
+                                data-student-rate="{{ $rate }}"
+                                data-duration-months="{{ $ep->durationMonths() }}"
+                            >
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-bold text-slate-800 truncate"><bdi dir="ltr">{{ $ep->name }}</bdi></span>
+                                    @if((float) $ep->discount_percentage > 0)
+                                        <span dir="ltr" class="inline-block text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 shrink-0">-{{ rtrim(rtrim(number_format((float) $ep->discount_percentage, 1), '0'), '.') }}%</span>
+                                    @endif
+                                </div>
+                                <div class="text-xl font-extrabold text-slate-900 font-mono" dir="ltr">
+                                    PKR <span class="est-total">{{ number_format($effBase + (150 * $rate)) }}</span>
+                                    <span class="text-[10px] font-normal text-slate-500">/mo</span>
+                                </div>
+                                <div class="text-[11px] text-slate-600 flex justify-between gap-2">
+                                    <span>{{ __('sms.landing.platform.fixed_base') }}:</span>
+                                    <span dir="ltr" class="font-mono font-semibold">PKR {{ number_format($effBase) }}</span>
+                                </div>
+                                <div class="text-[11px] text-slate-600 flex justify-between gap-2">
+                                    <span>{{ __('sms.landing.platform.student_rent') }}:</span>
+                                    <span dir="ltr" class="font-mono font-semibold">PKR <span class="est-rent">{{ number_format(150 * $rate) }}</span></span>
+                                </div>
                             </div>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                @foreach($plans as $plan)
+                    @php
+                        $months = $plan->durationMonths();
+                        $cycleSuffix = match ($plan->billing_cycle) {
+                            'triennial' => __('sms.landing.platform.per_3years'),
+                            'biennial' => __('sms.landing.platform.per_2years'),
+                            'yearly' => __('sms.landing.platform.per_year'),
+                            default => __('sms.landing.platform.per_month'),
+                        };
+                        $perks = is_array($plan->included_perks_json) ? $plan->included_perks_json : [];
+                    @endphp
+                    <div
+                        data-billing-cycle="{{ $plan->billing_cycle }}"
+                        class="plan-card relative bg-white rounded-2xl border p-6 shadow-sm flex flex-col justify-between gap-6 {{ $plan->promo_price_pkr !== null ? 'border-amber-400 ring-2 ring-amber-200/70' : ($plan->is_featured ? 'border-indigo-400 ring-2 ring-indigo-100' : 'border-slate-200') }}"
+                    >
+                        <div class="space-y-3">
+                            @if($plan->promo_badge)
+                                <div class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-bold {{ $plan->promo_price_pkr !== null ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-indigo-50 text-indigo-700 border border-indigo-200' }}">
+                                    <bdi dir="ltr">{{ $plan->promo_badge }}</bdi>
+                                </div>
+                            @endif
+
+                            <div class="text-sm font-bold text-indigo-600 uppercase tracking-wider"><bdi dir="ltr">{{ $plan->name }}</bdi></div>
+
+                            @if($plan->promo_price_pkr !== null)
+                                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+                                    <div class="text-xs font-bold text-amber-800">
+                                        {{ __('sms.landing.platform.first_month_promo', ['price' => number_format((float) $plan->promo_price_pkr)]) }}
+                                    </div>
+                                    <div class="flex items-baseline gap-1.5" dir="ltr">
+                                        <span class="text-3xl font-extrabold text-slate-900 font-mono">PKR {{ number_format($plan->effectiveMonthlyBasePkr()) }}</span>
+                                        <span class="text-xs text-slate-500">/ mo</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-600">
+                                        {{ __('sms.landing.platform.billed_every', ['total' => number_format((float) $plan->price_pkr), 'months' => $months]) }}
+                                    </div>
+                                </div>
+                            @else
+                                <div>
+                                    <div class="flex items-baseline gap-1" dir="ltr">
+                                        <span class="text-3xl font-extrabold text-slate-900 font-mono">PKR {{ number_format((float) $plan->price_pkr) }}</span>
+                                        <span class="text-xs text-slate-500">{{ $cycleSuffix }}</span>
+                                    </div>
+                                    @if($months > 1)
+                                        <div class="text-xs font-semibold text-emerald-700 mt-0.5">
+                                            {{ __('sms.landing.platform.effective_monthly', ['amount' => number_format($plan->effectiveMonthlyBasePkr())]) }}
+                                        </div>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if($plan->isPerStudentRent() && (float) $plan->per_student_rate_pkr > 0)
+                                <div class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                                    {{ __('sms.landing.platform.per_student_month', ['rate' => number_format((float) $plan->per_student_rate_pkr)]) }}
+                                </div>
+                            @endif
+
                             @if($plan->description)
                                 <p class="text-xs text-slate-600">{{ $plan->description }}</p>
                             @endif
+
                             <ul class="space-y-2.5 pt-3 pb-2 text-xs text-slate-700 border-t border-slate-100">
+                                @foreach($perks as $perk)
+                                    <li>✓ {{ $perk }}</li>
+                                @endforeach
                                 <li>✓ {{ __('sms.landing.platform.up_to_branches', ['count' => number_format((int) $plan->max_branches)]) }}</li>
                                 <li>✓ {{ __('sms.landing.platform.up_to_students', ['count' => number_format((int) $plan->max_students)]) }}</li>
                                 <li>✓ {{ __('sms.landing.platform.up_to_staff', ['count' => number_format((int) $plan->max_staff)]) }}</li>
                             </ul>
                         </div>
 
-                        <a href="{{ route('onboarding.index') }}" class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs font-bold transition">
+                        <a href="{{ route('onboarding.index') }}" class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-white text-xs font-bold transition {{ $plan->promo_price_pkr !== null ? 'bg-amber-600 hover:bg-amber-700' : 'bg-slate-900 hover:bg-indigo-600' }}">
                             {{ __('sms.landing.platform.choose_plan') }}
                         </a>
                     </div>
                 @endforeach
             </div>
+
+            <p class="text-[11px] text-center text-slate-500 max-w-3xl mx-auto">
+                {{ __('sms.landing.platform.promo_fine_print') }}
+            </p>
         </section>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const filterButtons = document.querySelectorAll('.plan-filter-btn');
+                const planCards = document.querySelectorAll('.plan-card');
+                filterButtons.forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const target = btn.getAttribute('data-plan-filter');
+                        filterButtons.forEach(function (b) {
+                            b.classList.remove('bg-indigo-600', 'bg-amber-600', 'text-white', 'shadow-sm', 'border-indigo-600', 'border-amber-600', 'hover:bg-amber-100', 'bg-white', 'text-slate-700', 'border-slate-200', 'bg-amber-50', 'text-amber-900', 'border-amber-300');
+                            b.removeAttribute('style');
+                            if (b.getAttribute('data-plan-filter') === 'triennial') {
+                                b.classList.add('bg-amber-50', 'text-amber-900', 'border-amber-300', 'hover:bg-amber-100');
+                            } else {
+                                b.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
+                            }
+                        });
+                        btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-200', 'bg-amber-50', 'text-amber-900', 'border-amber-300', 'hover:bg-amber-100');
+                        if (target === 'triennial') {
+                            btn.classList.add('bg-amber-600', 'text-white', 'border-amber-600', 'shadow-sm');
+                            btn.style.backgroundColor = '#d97706';
+                            btn.style.color = '#ffffff';
+                            btn.style.borderColor = '#d97706';
+                        } else {
+                            btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600', 'shadow-sm');
+                            btn.style.backgroundColor = '#4f46e5';
+                            btn.style.color = '#ffffff';
+                            btn.style.borderColor = '#4f46e5';
+                        }
+
+                        planCards.forEach(function (card) {
+                            const cycle = card.getAttribute('data-billing-cycle');
+                            if (target === 'all' || cycle === target) {
+                                card.classList.remove('hidden');
+                            } else {
+                                card.classList.add('hidden');
+                            }
+                        });
+                    });
+                });
+
+                const slider = document.getElementById('student-count-slider');
+                const countDisplay = document.getElementById('student-count-value');
+                const estimatorCards = document.querySelectorAll('.estimator-card');
+                if (slider && countDisplay) {
+                    const fmt = new Intl.NumberFormat('en-US');
+                    function recalc() {
+                        const students = parseInt(slider.value, 10) || 0;
+                        countDisplay.textContent = fmt.format(students);
+                        estimatorCards.forEach(function (card) {
+                            const base = parseFloat(card.getAttribute('data-monthly-base')) || 0;
+                            const rate = parseFloat(card.getAttribute('data-student-rate')) || 0;
+                            const rent = Math.round(students * rate);
+                            const total = Math.round(base + rent);
+                            const rentEl = card.querySelector('.est-rent');
+                            const totalEl = card.querySelector('.est-total');
+                            if (rentEl) rentEl.textContent = fmt.format(rent);
+                            if (totalEl) totalEl.textContent = fmt.format(total);
+                        });
+                    }
+                    slider.addEventListener('input', recalc);
+                    recalc();
+                }
+            });
+        </script>
     @endif
 
     <!-- Bottom CTA -->
