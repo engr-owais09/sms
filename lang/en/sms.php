@@ -809,4 +809,22 @@ return [
         'col_institute_name' => 'Institute',
         'no_invoices' => 'No subscription invoices found.',
     ],
+
+    'sidebar' => [
+        'overview' => 'Overview',
+        'dashboard' => 'Dashboard',
+        'notices' => 'Notice Board',
+        'academics_students' => 'Academics & Students',
+        'bulk_import' => 'Bulk Import',
+        'attendance_group' => 'Attendance & Timetable',
+        'finance_group' => 'Finance & Accounts',
+        'exams_group' => 'Examinations',
+        'admin_group' => 'Administration',
+        'audit_logs' => 'Activity Logs',
+        'account_security' => 'Account Security',
+        'portals_group' => 'Portals',
+        'platform_group' => 'Platform Management',
+        'onboard_institute' => 'Onboard Institute',
+        'quick_actions' => 'Quick Shortcuts',
+    ],
 ];

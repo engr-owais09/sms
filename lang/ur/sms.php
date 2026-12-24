@@ -809,4 +809,22 @@ return [
         'col_institute_name' => 'ادارہ',
         'no_invoices' => 'کوئی سبسکرپشن انوائس نہیں ملی۔',
     ],
+
+    'sidebar' => [
+        'overview' => 'عمومی جائزہ',
+        'dashboard' => 'ڈیش بورڈ',
+        'notices' => 'نوٹس بورڈ',
+        'academics_students' => 'تعلیم اور طلبہ',
+        'bulk_import' => 'بلک امپورٹ',
+        'attendance_group' => 'حاضری اور ٹائم ٹیبل',
+        'finance_group' => 'فنانس اور اکاؤنٹس',
+        'exams_group' => 'امتحانات',
+        'admin_group' => 'انتظامیہ',
+        'audit_logs' => 'سرگرمی لاگز',
+        'account_security' => 'اکاؤنٹ سیکیورٹی',
+        'portals_group' => 'پورٹلز',
+        'platform_group' => 'پلیٹ فارم انتظام',
+        'onboard_institute' => 'نیا ادارہ شامل کریں',
+        'quick_actions' => 'فوری لنکس',
+    ],
 ];

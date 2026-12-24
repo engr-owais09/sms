@@ -56,10 +56,16 @@
         }
         [data-theme="dark"] header,
         [data-theme="dark"] footer,
+        [data-theme="dark"] aside,
         [data-theme="dark"] .bg-white {
             background-color: #1e293b !important;
             border-color: #334155 !important;
             color: #e2e8f0 !important;
+        }
+        [data-theme="dark"] .bg-indigo-50 {
+            background-color: rgba(99, 102, 241, 0.18) !important;
+            color: #c7d2fe !important;
+            border-color: rgba(99, 102, 241, 0.35) !important;
         }
         [data-theme="dark"] .bg-slate-50,
         [data-theme="dark"] .bg-slate-100 {
@@ -106,7 +112,7 @@
     </a>
     <!-- Top Global Header -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2">
+        <div class="w-full px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                 @auth
                     <button
@@ -131,31 +137,11 @@
                 </a>
                 @if(isset($tenant))
                     <span class="hidden sm:inline text-slate-300">/</span>
-                    <span class="hidden sm:inline-block truncate max-w-[11rem] text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span class="hidden sm:inline-block truncate max-w-[16rem] text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                         {{ $tenant->name }} ({{ ucfirst($tenant->type) }})
                     </span>
                 @endif
             </div>
-
-            <!-- Primary Desktop Navigation -->
-            @auth
-                <nav aria-label="Primary Navigation" class="hidden xl:flex flex-nowrap items-center gap-2.5 2xl:gap-4 text-xs font-semibold text-slate-600 shrink-0">
-                    @if(isset($tenant))
-                        <a href="{{ route('tenant.academics.setup') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.academic_setup') }}</a>
-                        <a href="{{ route('tenant.students.index') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.students') }}</a>
-                        <a href="{{ route('tenant.finance.terminal') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.finance_pos') }}</a>
-                        <a href="{{ route('tenant.finance.operations') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.expenses_refunds') }}</a>
-                        <a href="{{ route('tenant.finance.ledger') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.ledger') }}</a>
-                        <a href="{{ route('tenant.attendance.register') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.attendance') }}</a>
-                        <a href="{{ route('tenant.exams.results') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.exams') }}</a>
-                        <a href="{{ route('tenant.staff.index') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.staff_roles') }}</a>
-                    @elseif(auth()->user()->isSuperAdmin())
-                        <a href="{{ route('super-admin.dashboard') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.tenants') }}</a>
-                        <a href="{{ route('super-admin.plans') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.plans') }}</a>
-                        <a href="{{ route('super-admin.billing') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.billing') }}</a>
-                    @endif
-                </nav>
-            @endauth
 
             <!-- Language & Profile Controls -->
             <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
@@ -225,31 +211,36 @@
                     <span class="font-semibold text-slate-900">{{ auth()->user()->name }}</span>
                 </div>
 
-                <nav aria-label="{{ __('sms.nav.mobile_menu') }}" class="flex-1 py-4 flex flex-col gap-1 text-sm font-semibold text-slate-700">
-                    @if(isset($tenant))
-                        <a href="{{ route('tenant.academics.setup') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.academic_setup') }}</a>
-                        <a href="{{ route('tenant.students.index') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.students') }}</a>
-                        <a href="{{ route('tenant.finance.terminal') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.finance_pos') }}</a>
-                        <a href="{{ route('tenant.finance.operations') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.expenses_refunds') }}</a>
-                        <a href="{{ route('tenant.finance.ledger') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.ledger') }}</a>
-                        <a href="{{ route('tenant.attendance.register') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.attendance') }}</a>
-                        <a href="{{ route('tenant.exams.results') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.exams') }}</a>
-                        <a href="{{ route('tenant.staff.index') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.staff_roles') }}</a>
-                    @elseif(auth()->user()->isSuperAdmin())
-                        <a href="{{ route('super-admin.dashboard') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.tenants') }}</a>
-                        <a href="{{ route('super-admin.plans') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.plans') }}</a>
-                        <a href="{{ route('super-admin.billing') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.billing') }}</a>
-                    @endif
+                <nav aria-label="{{ __('sms.nav.mobile_menu') }}" class="flex-1 py-3 overflow-y-auto">
+                    @include('layouts.partials.sidebar-nav', ['isMobile' => true])
                 </nav>
             </div>
         </div>
     @endauth
 
-    <!-- Main Content Container -->
-    <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {{ $slot ?? '' }}
-        @yield('content')
-    </main>
+    <!-- App Shell (Persistent Sidebar for Authenticated Users) -->
+    @auth
+        <div class="flex-1 flex min-w-0">
+            <aside aria-label="Primary Navigation" class="hidden xl:flex xl:flex-col w-64 shrink-0 bg-white border-e border-slate-200 overflow-y-auto">
+                <div class="px-3 py-4 flex-1">
+                    @include('layouts.partials.sidebar-nav', ['isMobile' => false])
+                </div>
+            </aside>
+
+            <main id="main-content" class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+                <div class="max-w-7xl mx-auto">
+                    {{ $slot ?? '' }}
+                    @yield('content')
+                </div>
+            </main>
+        </div>
+    @else
+        <!-- Main Content Container (Guest / Public Pages) -->
+        <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            {{ $slot ?? '' }}
+            @yield('content')
+        </main>
+    @endauth
 
     <!-- Global Footer -->
     <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
