@@ -135,3 +135,46 @@ docker compose exec app php artisan route:cache
 docker compose exec app php artisan view:cache
 docker compose exec app php artisan queue:restart
 ```
+
+---
+
+## 8. Checking PostgreSQL & Accessing the Live Database Safely
+
+In production Docker, PostgreSQL runs on the private internal network (`educore_net`) and is **not** exposed publicly on `0.0.0.0:5432`.
+
+### Check PostgreSQL Status on the Live Server
+
+```bash
+# Check all 6 containers and health status
+docker compose ps
+
+# Direct PostgreSQL readiness check
+docker compose exec postgres pg_isready -U educore_migrator -d educore_saas
+
+# Application-level health endpoint
+curl -fsS http://127.0.0.1:8080/health
+```
+
+### Live CLI Access (`psql`)
+
+```bash
+docker compose exec postgres psql -U educore_migrator -d educore_saas
+```
+
+### Live GUI Access (pgAdmin 4 / DBeaver) via SSH Tunnel
+
+Never open port `5432` to the public internet. To inspect the live database with pgAdmin 4 or DBeaver from your PC:
+
+1. Temporarily expose PostgreSQL on the server's **loopback interface only** (`127.0.0.1:5432:5432`) in `docker-compose.yml` under `postgres.ports`, then run `docker compose up -d postgres`. *(Or keep it unexposed and use CLI `psql` above.)*
+2. From your local PowerShell / Terminal, open an encrypted SSH tunnel:
+   ```powershell
+   ssh -L 5433:127.0.0.1:5432 root@<YOUR_SERVER_IP>
+   ```
+3. While that SSH window stays open, connect pgAdmin 4 / DBeaver to:
+   - **Host:** `127.0.0.1`
+   - **Port:** `5433`
+   - **Database:** `educore_saas`
+   - **Username:** `educore_migrator` (use `educore_migrator` to inspect all tenants; `educore_app` hides rows via RLS when `app.current_tenant_id` is unset)
+   - **Password:** Your production `DB_PASSWORD` from server `.env`
+
+> **Safety Rule:** Always treat live database edits as high-risk. Prefer read-only queries and take an on-demand backup (`educore:backup-database`) before running any manual data fix.

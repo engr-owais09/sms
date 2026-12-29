@@ -10,11 +10,13 @@ use App\Modules\Attendance\Models\SchoolTimetableEntry;
 use App\Modules\Attendance\Services\LeaveManagementService;
 use App\Modules\Exam\Models\ExamResult;
 use App\Modules\Finance\Models\FeeInvoice;
+use App\Modules\Finance\Models\StudentFeePaymentProof;
 use App\Modules\Institute\Models\Notice;
 use App\Modules\Student\Models\Guardian;
 use App\Modules\Student\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class PortalController extends Controller
@@ -42,7 +44,12 @@ class PortalController extends Controller
             : $children->first();
 
         $invoices = $activeChild
-            ? FeeInvoice::where('tenant_id', $tenant->id)->where('student_id', $activeChild->id)->latest('created_at')->take(12)->get()
+            ? FeeInvoice::with('paymentProofs')
+                ->where('tenant_id', $tenant->id)
+                ->where('student_id', $activeChild->id)
+                ->latest('created_at')
+                ->take(12)
+                ->get()
             : collect();
 
         $attendanceSummary = $activeChild
@@ -107,6 +114,86 @@ class PortalController extends Controller
         return redirect()
             ->route('portal.parent', ['student_id' => $child->id])
             ->with('status', 'Leave request submitted for review.');
+    }
+
+    public function submitParentFeeProof(Request $request): RedirectResponse
+    {
+        $tenant = app(TenantContext::class)->getTenant();
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'student_id' => ['required', 'uuid'],
+            'fee_invoice_id' => ['required', 'uuid'],
+            'payment_method' => ['required', 'in:bank_transfer,1bill,jazzcash,easypaisa,cheque'],
+            'transaction_reference' => ['required', 'string', 'min:4', 'max:100'],
+            'amount_pkr' => ['required', 'numeric', 'gt:0'],
+            'proof_file' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $guardian = Guardian::where('tenant_id', $tenant->id)
+            ->where('user_id', $user->id)
+            ->firstOrFail();
+
+        $child = $guardian->students()
+            ->where('students.tenant_id', $tenant->id)
+            ->where('students.id', $validated['student_id'])
+            ->first();
+
+        if (!$child) {
+            abort(403, 'You cannot submit fee proof for an unlinked student.');
+        }
+
+        $invoice = FeeInvoice::where('tenant_id', $tenant->id)
+            ->where('student_id', $child->id)
+            ->whereIn('status', ['unpaid', 'partially_paid'])
+            ->findOrFail($validated['fee_invoice_id']);
+
+        $remaining = round((float) $invoice->total_amount - (float) $invoice->paid_amount, 2);
+        if ((float) $validated['amount_pkr'] > $remaining + 0.01) {
+            return redirect()
+                ->route('portal.parent', ['student_id' => $child->id])
+                ->withErrors(['amount_pkr' => "Amount exceeds remaining voucher balance (PKR " . number_format($remaining, 2) . ")."]);
+        }
+
+        $trimmedRef = trim($validated['transaction_reference']);
+        $duplicate = StudentFeePaymentProof::where('tenant_id', $tenant->id)
+            ->where('fee_invoice_id', $invoice->id)
+            ->where('transaction_reference', $trimmedRef)
+            ->where('status', 'pending')
+            ->exists();
+
+        if ($duplicate) {
+            return redirect()
+                ->route('portal.parent', ['student_id' => $child->id])
+                ->withErrors(['transaction_reference' => "A pending proof already exists for reference '{$trimmedRef}'."]);
+        }
+
+        $proofPath = null;
+        if ($request->hasFile('proof_file')) {
+            $proofPath = Storage::disk('local')->putFile(
+                "tenants/{$tenant->id}/fee-proofs",
+                $request->file('proof_file')
+            );
+        }
+
+        StudentFeePaymentProof::create([
+            'tenant_id' => $tenant->id,
+            'branch_id' => $invoice->branch_id,
+            'student_id' => $child->id,
+            'fee_invoice_id' => $invoice->id,
+            'submitted_by_user_id' => $user->id,
+            'payment_method' => $validated['payment_method'],
+            'transaction_reference' => $trimmedRef,
+            'amount_pkr' => round((float) $validated['amount_pkr'], 2),
+            'proof_path' => $proofPath,
+            'notes' => !empty($validated['notes']) ? trim($validated['notes']) : null,
+            'status' => 'pending',
+        ]);
+
+        return redirect()
+            ->route('portal.parent', ['student_id' => $child->id])
+            ->with('status', __('sms.fee_proofs.msg_parent_submitted', ['ref' => $trimmedRef]));
     }
 
     public function studentDashboard(Request $request): View

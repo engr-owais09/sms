@@ -103,6 +103,22 @@ Institute Owners can review a chronological log of important system actions (use
 
 Authorized owners can request a downloadable archive of institute data via a time-limited signed link (rate-limited for security).
 
+### 4.4 Campuses & Branches (`/settings/branches`)
+
+Multi-branch institutes can manage all campuses from **Administration → Campuses & Branches**:
+
+- View current branch quota usage (e.g., **1 / 5 Campuses Used**).
+- Add a new campus with name, optional campus code (auto-generated if blank), city, phone number, and address.
+- Edit details for any existing campus.
+- Temporarily deactivate or reactivate secondary campuses.
+- **Built-in Safeguards:** The **Main Campus** cannot be deactivated or deleted, campuses with assigned staff or students cannot be deleted, duplicate campus codes are blocked, and branch creation respects your subscription plan's maximum campus limit.
+
+### 4.5 Institute Profile, Billing & Quick Search
+
+- **Institute Settings (`/settings/institute`):** Update institute name, logo, brand color, default language, fee due day, late fee policy, and voucher footer note.
+- **Subscription & Billing (`/settings/billing`):** View your active plan, live campus/student/staff quota meters, invoice history, and upload renewal payment proofs (Bank Transfer, JazzCash, Easypaisa, or 1Bill).
+- **Global Quick Search (`Ctrl+K` / `Cmd+K`):** Press `Ctrl+K` from any screen to jump directly to pages, students, or fee vouchers.
+
 ---
 
 ## 5. Student Management
@@ -248,8 +264,8 @@ Authorized owners can request a downloadable archive of institute data via a tim
 Available only at the central address (`https://sms.jwonders.com/super-admin`):
 
 - **Institutes Dashboard (`/super-admin`):** View total/active/suspended institutes and campuses, onboard new institutes, and suspend or reactivate an institute's access.
-- **Subscription Plans (`/super-admin/plans`):** Create pricing tiers, billing cycles (monthly/yearly), and maximum branch/student/staff limits (or seed default plans).
-- **Institute Billing (`/super-admin/billing`):** Assign subscription plans, start 14-day trials, generate billing invoices, and mark invoices paid via 1Link 1Bill, Bank Transfer, JazzCash, Easypaisa, or Card.
+- **Subscription Plans (`/super-admin/plans`):** Create, edit, show/hide, or delete unused pricing plans. Supports both **Fixed Package** and **Base Fee + Per-Student Rent** models across Monthly, 1-Year, 2-Year, and 3-Year terms (including intro promo price such as PKR 1 first month, discount %, promo badge, and campus/student/staff limits).
+- **Institute Billing (`/super-admin/billing`):** Review **Active Institute Subscriptions** at a glance, assign plans with clear pricing summaries, start 14-day trials, generate billing invoices, and mark invoices paid via 1Link 1Bill, Bank Transfer, JazzCash, Easypaisa, or Card.
 
 ---
 

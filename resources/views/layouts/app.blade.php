@@ -1,7 +1,8 @@
 @php
     $uiTheme = session('ui_theme', 'light');
-    $rawColor = isset($tenant) ? ($tenant->settings['primary_color'] ?? '#4f46e5') : '#4f46e5';
+    $rawColor = isset($tenant) ? ($tenant->settings['brand_color'] ?? $tenant->settings['primary_color'] ?? '#4f46e5') : '#4f46e5';
     $brandPrimary = preg_match('/^#[0-9A-Fa-f]{6}$/', (string) $rawColor) ? $rawColor : '#4f46e5';
+    $tenantLogoPath = isset($tenant) ? ($tenant->settings['logo_path'] ?? null) : null;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $currentLocale ?? 'en' }}" dir="{{ $currentDirection ?? 'ltr' }}" data-theme="{{ $uiTheme }}" class="h-full bg-slate-50">
@@ -41,12 +42,22 @@
         [dir="rtl"] a[class*="px-"] {
             line-height: 1.9;
         }
+        [dir="rtl"] label {
+            line-height: 2.05;
+            margin-bottom: 0.35rem;
+        }
+        [dir="rtl"] .truncate {
+            line-height: 1.9;
+        }
         [dir="rtl"] input::placeholder {
             font-family: 'Noto Nastaliq Urdu', 'Segoe UI', Tahoma, sans-serif;
             letter-spacing: 0;
         }
         [dir="ltr"] {
             font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        html[data-theme="dark"] {
+            color-scheme: dark;
         }
         html[data-theme="dark"],
         [data-theme="dark"] body {
@@ -56,10 +67,56 @@
         }
         [data-theme="dark"] header,
         [data-theme="dark"] footer,
+        [data-theme="dark"] aside,
         [data-theme="dark"] .bg-white {
             background-color: #1e293b !important;
             border-color: #334155 !important;
             color: #e2e8f0 !important;
+        }
+        [data-theme="dark"] .bg-indigo-50,
+        [data-theme="dark"] .bg-indigo-50\/40 {
+            background-color: rgba(99, 102, 241, 0.18) !important;
+            color: #c7d2fe !important;
+            border-color: rgba(99, 102, 241, 0.35) !important;
+        }
+        [data-theme="dark"] .bg-amber-50,
+        [data-theme="dark"] .bg-amber-50\/40,
+        [data-theme="dark"] .bg-amber-100 {
+            background-color: rgba(217, 119, 6, 0.18) !important;
+            border-color: rgba(245, 158, 11, 0.45) !important;
+        }
+        [data-theme="dark"] .bg-emerald-50,
+        [data-theme="dark"] .bg-emerald-100 {
+            background-color: rgba(16, 185, 129, 0.16) !important;
+            border-color: rgba(52, 211, 153, 0.4) !important;
+        }
+        [data-theme="dark"] .text-amber-800,
+        [data-theme="dark"] .text-amber-900 {
+            color: #fde68a !important;
+        }
+        [data-theme="dark"] .text-emerald-700,
+        [data-theme="dark"] .text-emerald-800 {
+            color: #6ee7b7 !important;
+        }
+        [data-theme="dark"] .text-indigo-600,
+        [data-theme="dark"] .text-indigo-700,
+        [data-theme="dark"] .text-indigo-800 {
+            color: #c7d2fe !important;
+        }
+        [data-theme="dark"] .border-indigo-100,
+        [data-theme="dark"] .border-indigo-200,
+        [data-theme="dark"] .border-indigo-300,
+        [data-theme="dark"] .border-indigo-400 {
+            border-color: rgba(129, 140, 248, 0.45) !important;
+        }
+        [data-theme="dark"] .border-amber-200,
+        [data-theme="dark"] .border-amber-300,
+        [data-theme="dark"] .border-amber-400 {
+            border-color: rgba(245, 158, 11, 0.45) !important;
+        }
+        [data-theme="dark"] .ring-indigo-100,
+        [data-theme="dark"] .ring-amber-200\/70 {
+            --tw-ring-color: rgba(129, 140, 248, 0.3) !important;
         }
         [data-theme="dark"] .bg-slate-50,
         [data-theme="dark"] .bg-slate-100 {
@@ -106,7 +163,7 @@
     </a>
     <!-- Top Global Header -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2">
+        <div class="w-full px-3 sm:px-6 lg:px-8 min-h-16 py-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                 @auth
                     <button
@@ -124,43 +181,39 @@
                 @endauth
 
                 <a href="/" class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-base sm:text-lg shadow-sm">
-                        E
-                    </span>
-                    <span class="font-bold text-base sm:text-xl text-slate-900 tracking-tight">EduCore</span>
+                    @if($tenantLogoPath)
+                        <img src="{{ asset('storage/' . $tenantLogoPath) }}" alt="{{ $tenant->name }}" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg object-contain bg-white border border-slate-200 p-0.5 shadow-sm">
+                    @else
+                        <span class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg text-white flex items-center justify-center font-bold text-base sm:text-lg shadow-sm" style="background-color: var(--brand-primary);">
+                            {{ isset($tenant) ? strtoupper(substr($tenant->name, 0, 1)) : 'E' }}
+                        </span>
+                    @endif
+                    <span class="hidden sm:inline font-bold text-base sm:text-xl text-slate-900 tracking-tight">EduCore</span>
                 </a>
                 @if(isset($tenant))
                     <span class="hidden sm:inline text-slate-300">/</span>
-                    <span class="hidden sm:inline-block truncate max-w-[11rem] text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+                    <span class="hidden sm:inline-block truncate max-w-[16rem] text-xs font-medium px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
                         {{ $tenant->name }} ({{ ucfirst($tenant->type) }})
                     </span>
                 @endif
             </div>
 
-            <!-- Primary Desktop Navigation -->
-            @auth
-                <nav aria-label="Primary Navigation" class="hidden xl:flex flex-nowrap items-center gap-2.5 2xl:gap-4 text-xs font-semibold text-slate-600 shrink-0">
-                    @if(isset($tenant))
-                        <a href="{{ route('tenant.academics.setup') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.academic_setup') }}</a>
-                        <a href="{{ route('tenant.students.index') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.students') }}</a>
-                        <a href="{{ route('tenant.finance.terminal') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.finance_pos') }}</a>
-                        <a href="{{ route('tenant.finance.operations') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.expenses_refunds') }}</a>
-                        <a href="{{ route('tenant.finance.ledger') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.ledger') }}</a>
-                        <a href="{{ route('tenant.attendance.register') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.attendance') }}</a>
-                        <a href="{{ route('tenant.exams.results') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.exams') }}</a>
-                        <a href="{{ route('tenant.staff.index') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.staff_roles') }}</a>
-                    @elseif(auth()->user()->isSuperAdmin())
-                        <a href="{{ route('super-admin.dashboard') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.tenants') }}</a>
-                        <a href="{{ route('super-admin.plans') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.plans') }}</a>
-                        <a href="{{ route('super-admin.billing') }}" class="hover:text-indigo-600 whitespace-nowrap">{{ __('sms.nav.billing') }}</a>
-                    @endif
-                </nav>
-            @endauth
-
-            <!-- Language & Profile Controls -->
+            <!-- Search, Language & Profile Controls -->
             <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
-                <a href="?theme={{ $uiTheme === 'dark' ? 'light' : 'dark' }}" class="px-1.5 sm:px-2 py-1 rounded-lg bg-slate-100 text-xs font-semibold text-slate-700 hover:bg-slate-200" aria-label="Toggle dark mode">
-                    {{ $uiTheme === 'dark' ? '☀️' : '🌙' }}
+                @auth
+                    <button
+                        type="button"
+                        id="global-search-trigger"
+                        class="inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-600 text-xs font-medium transition"
+                        aria-label="{{ __('sms.search.placeholder') }}"
+                    >
+                        <x-icon name="search" class="w-3.5 h-3.5 text-slate-500" />
+                        <span class="hidden md:inline">{{ __('sms.search.trigger') }}</span>
+                        <kbd class="hidden md:inline-block px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono text-slate-500" dir="ltr">Ctrl K</kbd>
+                    </button>
+                @endauth
+                <a href="?theme={{ $uiTheme === 'dark' ? 'light' : 'dark' }}" class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition" aria-label="Toggle dark mode">
+                    <x-icon :name="$uiTheme === 'dark' ? 'sun' : 'moon'" class="w-4 h-4" />
                 </a>
                 <!-- Bilingual Switcher -->
                 <div class="flex items-center bg-slate-100 rounded-lg p-0.5 sm:p-1 text-[11px] sm:text-xs font-semibold" role="group" aria-label="{{ __('sms.nav.language') }}">
@@ -225,31 +278,36 @@
                     <span class="font-semibold text-slate-900">{{ auth()->user()->name }}</span>
                 </div>
 
-                <nav aria-label="{{ __('sms.nav.mobile_menu') }}" class="flex-1 py-4 flex flex-col gap-1 text-sm font-semibold text-slate-700">
-                    @if(isset($tenant))
-                        <a href="{{ route('tenant.academics.setup') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.academic_setup') }}</a>
-                        <a href="{{ route('tenant.students.index') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.students') }}</a>
-                        <a href="{{ route('tenant.finance.terminal') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.finance_pos') }}</a>
-                        <a href="{{ route('tenant.finance.operations') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.expenses_refunds') }}</a>
-                        <a href="{{ route('tenant.finance.ledger') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.ledger') }}</a>
-                        <a href="{{ route('tenant.attendance.register') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.attendance') }}</a>
-                        <a href="{{ route('tenant.exams.results') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.exams') }}</a>
-                        <a href="{{ route('tenant.staff.index') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.staff_roles') }}</a>
-                    @elseif(auth()->user()->isSuperAdmin())
-                        <a href="{{ route('super-admin.dashboard') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.tenants') }}</a>
-                        <a href="{{ route('super-admin.plans') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.plans') }}</a>
-                        <a href="{{ route('super-admin.billing') }}" data-mobile-nav-link class="px-3 py-2.5 rounded-lg hover:bg-indigo-50 hover:text-indigo-700">{{ __('sms.nav.billing') }}</a>
-                    @endif
+                <nav aria-label="{{ __('sms.nav.mobile_menu') }}" class="flex-1 py-3 overflow-y-auto">
+                    @include('layouts.partials.sidebar-nav', ['isMobile' => true])
                 </nav>
             </div>
         </div>
     @endauth
 
-    <!-- Main Content Container -->
-    <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {{ $slot ?? '' }}
-        @yield('content')
-    </main>
+    <!-- App Shell (Persistent Sidebar for Authenticated Users) -->
+    @auth
+        <div class="flex-1 flex min-w-0">
+            <aside aria-label="Primary Navigation" class="hidden xl:flex xl:flex-col w-64 shrink-0 bg-white border-e border-slate-200 overflow-y-auto">
+                <div class="px-3 py-4 flex-1">
+                    @include('layouts.partials.sidebar-nav', ['isMobile' => false])
+                </div>
+            </aside>
+
+            <main id="main-content" class="flex-1 min-w-0 px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+                <div class="max-w-7xl mx-auto">
+                    {{ $slot ?? '' }}
+                    @yield('content')
+                </div>
+            </main>
+        </div>
+    @else
+        <!-- Main Content Container (Guest / Public Pages) -->
+        <main id="main-content" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            {{ $slot ?? '' }}
+            @yield('content')
+        </main>
+    @endauth
 
     <!-- Global Footer -->
     <footer class="bg-white border-t border-slate-200 py-6 text-center text-xs text-slate-500">
@@ -259,6 +317,35 @@
     </footer>
 
     @auth
+        <!-- Global Quick Search Modal (Ctrl+K) -->
+        <div
+            id="global-search-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="{{ __('sms.search.placeholder') }}"
+            class="fixed inset-0 z-50 hidden flex items-start justify-center pt-16 sm:pt-24 px-4"
+        >
+            <div id="global-search-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs" aria-hidden="true"></div>
+            <div class="relative w-full max-w-xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+                <div class="flex items-center gap-3 px-4 py-3 border-b border-slate-200">
+                    <x-icon name="search" class="w-4 h-4 text-slate-400 shrink-0" />
+                    <input
+                        id="global-search-input"
+                        type="text"
+                        placeholder="{{ __('sms.search.placeholder') }}"
+                        class="flex-1 bg-transparent text-sm text-slate-900 placeholder-slate-400 focus:outline-none border-0 p-0"
+                        autocomplete="off"
+                    >
+                    <button type="button" id="global-search-close" class="text-[11px] font-mono px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-slate-500 hover:bg-slate-200">
+                        Esc
+                    </button>
+                </div>
+                <div id="global-search-results" class="max-h-80 overflow-y-auto divide-y divide-slate-100 p-2">
+                    <p class="py-6 text-center text-xs text-slate-400">{{ __('sms.search.hint') }}</p>
+                </div>
+            </div>
+        </div>
+
         <script>
             document.addEventListener('DOMContentLoaded', function () {
                 const toggleBtn = document.getElementById('mobile-menu-toggle');
@@ -266,50 +353,114 @@
                 const closeBtn = document.getElementById('mobile-menu-close');
                 const backdrop = document.getElementById('mobile-menu-backdrop');
 
-                if (!toggleBtn || !drawer) return;
-
                 function openMenu() {
+                    if (!drawer || !toggleBtn) return;
                     drawer.classList.remove('hidden');
                     toggleBtn.setAttribute('aria-expanded', 'true');
                     if (closeBtn) closeBtn.focus();
                 }
 
                 function closeMenu(returnFocus) {
+                    if (!drawer || !toggleBtn) return;
                     drawer.classList.add('hidden');
                     toggleBtn.setAttribute('aria-expanded', 'false');
                     if (returnFocus) toggleBtn.focus();
                 }
 
-                toggleBtn.addEventListener('click', function () {
-                    const isOpen = !drawer.classList.contains('hidden');
-                    if (isOpen) {
-                        closeMenu(false);
-                    } else {
-                        openMenu();
+                if (toggleBtn && drawer) {
+                    toggleBtn.addEventListener('click', function () {
+                        const isOpen = !drawer.classList.contains('hidden');
+                        if (isOpen) {
+                            closeMenu(false);
+                        } else {
+                            openMenu();
+                        }
+                    });
+                    if (closeBtn) closeBtn.addEventListener('click', () => closeMenu(true));
+                    if (backdrop) backdrop.addEventListener('click', () => closeMenu(true));
+                    drawer.querySelectorAll('[data-mobile-nav-link]').forEach(function (link) {
+                        link.addEventListener('click', () => closeMenu(false));
+                    });
+                }
+
+                // Global Quick Search (Ctrl+K / Cmd+K)
+                const searchTrigger = document.getElementById('global-search-trigger');
+                const searchModal = document.getElementById('global-search-modal');
+                const searchBackdrop = document.getElementById('global-search-backdrop');
+                const searchClose = document.getElementById('global-search-close');
+                const searchInput = document.getElementById('global-search-input');
+                const searchResults = document.getElementById('global-search-results');
+                const searchUrl = @json(route('global.quick-search'));
+                let searchTimer = null;
+
+                function escapeHtml(str) {
+                    return String(str || '').replace(/[&<>"']/g, function (c) {
+                        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                    });
+                }
+
+                async function runSearch(q) {
+                    if (!searchResults) return;
+                    try {
+                        const res = await fetch(searchUrl + '?q=' + encodeURIComponent(q), {
+                            headers: { 'Accept': 'application/json' },
+                        });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        const items = Array.isArray(data.results) ? data.results : [];
+                        if (items.length === 0) {
+                            searchResults.innerHTML = '<p class="py-6 text-center text-xs text-slate-400">' + escapeHtml(@json(__('sms.search.empty'))) + '</p>';
+                            return;
+                        }
+                        searchResults.innerHTML = items.map(function (item) {
+                            const badge = item.type === 'student' ? 'Student' : (item.type === 'invoice' ? 'Voucher' : (item.type === 'tenant' ? 'Institute' : 'Page'));
+                            return '<a href="' + escapeHtml(item.url) + '" class="flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg hover:bg-indigo-50 transition">' +
+                                '<div class="min-w-0">' +
+                                    '<div class="text-sm font-semibold text-slate-900 truncate">' + escapeHtml(item.title) + '</div>' +
+                                    '<div class="text-xs text-slate-500 truncate">' + escapeHtml(item.subtitle) + '</div>' +
+                                '</div>' +
+                                '<span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-600 shrink-0">' + badge + '</span>' +
+                            '</a>';
+                        }).join('');
+                    } catch (e) {
+                        // silent fallback
                     }
-                });
-
-                if (closeBtn) {
-                    closeBtn.addEventListener('click', function () {
-                        closeMenu(true);
-                    });
                 }
 
-                if (backdrop) {
-                    backdrop.addEventListener('click', function () {
-                        closeMenu(true);
-                    });
+                function openSearch() {
+                    if (!searchModal) return;
+                    searchModal.classList.remove('hidden');
+                    if (searchInput) {
+                        searchInput.focus();
+                        runSearch(searchInput.value || '');
+                    }
                 }
 
-                drawer.querySelectorAll('[data-mobile-nav-link]').forEach(function (link) {
-                    link.addEventListener('click', function () {
-                        closeMenu(false);
+                function closeSearch() {
+                    if (!searchModal) return;
+                    searchModal.classList.add('hidden');
+                }
+
+                if (searchTrigger) searchTrigger.addEventListener('click', openSearch);
+                if (searchClose) searchClose.addEventListener('click', closeSearch);
+                if (searchBackdrop) searchBackdrop.addEventListener('click', closeSearch);
+                if (searchInput) {
+                    searchInput.addEventListener('input', function () {
+                        clearTimeout(searchTimer);
+                        searchTimer = setTimeout(() => runSearch(searchInput.value), 180);
                     });
-                });
+                }
 
                 document.addEventListener('keydown', function (event) {
-                    if (event.key === 'Escape' && !drawer.classList.contains('hidden')) {
-                        closeMenu(true);
+                    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+                        event.preventDefault();
+                        openSearch();
+                    } else if (event.key === 'Escape') {
+                        if (searchModal && !searchModal.classList.contains('hidden')) {
+                            closeSearch();
+                        } else if (drawer && !drawer.classList.contains('hidden')) {
+                            closeMenu(true);
+                        }
                     }
                 });
             });

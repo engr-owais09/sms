@@ -54,3 +54,75 @@ php artisan test
   php artisan educore:seed-pilot
   ```
 
+---
+
+## 5. Daily Local Run (Windows)
+
+Run the development server on port **`8088`** (to avoid conflicts if port `8000` is used by another local app):
+
+```powershell
+# Start Laravel dev server
+& "C:\laragon\bin\php\php-8.3.15-Win32-vs16-x64\php.exe" artisan serve --host=127.0.0.1 --port=8088
+
+# Rebuild CSS/JS assets after frontend edits (in a separate terminal if needed)
+npm run build
+# or for hot-reload during UI development:
+npm run dev
+```
+
+**Local URLs:**
+- **Central Landing & Super Admin:** `http://127.0.0.1:8088/` and `http://127.0.0.1:8088/login`
+- **Pilot Tenant Portal:** `http://pilot-lgs.localhost:8088/` and `http://pilot-lgs.localhost:8088/login`
+- **Health Check:** `http://127.0.0.1:8088/health` (verifies database, cache, and storage connectivity)
+
+---
+
+## 6. Checking & Starting PostgreSQL on Windows
+
+Use any of the following methods to check whether PostgreSQL is running locally:
+
+```powershell
+# 1. Check PostgreSQL Windows service status
+Get-Service *postgres*
+
+# 2. Start PostgreSQL if Status is Stopped (run PowerShell as Administrator)
+Start-Service postgresql-x64-16
+
+# 3. Verify TCP port 5432 is accepting connections
+Test-NetConnection 127.0.0.1 -Port 5432
+```
+
+- **GUI option:** Press `Win + R`, type `services.msc`, locate **`postgresql-x64-16`**, and confirm Status is **Running** (right-click → **Start** if stopped).
+- **App-level check:** Open `http://127.0.0.1:8088/health` — it reports `"database": "ok"` when Laravel can reach PostgreSQL cleanly.
+
+---
+
+## 7. Accessing Local PostgreSQL (pgAdmin 4, DBeaver & `psql`)
+
+### Connection Settings (GUI Tools: pgAdmin 4 / DBeaver)
+
+| Setting | Value |
+| :--- | :--- |
+| Host | `127.0.0.1` |
+| Port | `5432` |
+| Database | `educore_saas` |
+| Username (Inspection / Admin) | `educore_migrator` |
+| Password | Your `DB_PASSWORD` from local `.env` |
+
+> **Why use `educore_migrator` for inspection?**  
+> `educore_app` is restricted by PostgreSQL Row-Level Security (RLS). When you open tables in pgAdmin or DBeaver without setting `app.current_tenant_id`, `educore_app` hides tenant rows (looks empty!). Use **`educore_migrator`** in database GUI tools to inspect all records, and keep **`educore_app`** for the running Laravel app.
+
+### Command Line (`psql`)
+
+```powershell
+# Set path if psql is not in PATH (adjust version folder if needed)
+$psql = "C:\Program Files\PostgreSQL\16\bin\psql.exe"
+& $psql -h 127.0.0.1 -p 5432 -U educore_migrator -d educore_saas
+```
+
+Useful quick commands inside `psql`:
+- `\dt` — list all tables
+- `\du` — list database roles (`educore_migrator` vs `educore_app`)
+- `SELECT name, slug, status FROM tenants;` — list registered institutes
+- `\q` — exit `psql`
+

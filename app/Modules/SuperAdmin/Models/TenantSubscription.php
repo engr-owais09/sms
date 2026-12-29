@@ -21,6 +21,8 @@ class TenantSubscription extends Model
         'trial_ends_at',
         'current_period_start',
         'current_period_end',
+        'grace_until',
+        'grace_reason',
         'custom_max_branches',
         'custom_max_students',
         'auto_renew',
@@ -30,6 +32,7 @@ class TenantSubscription extends Model
         'trial_ends_at' => 'datetime',
         'current_period_start' => 'date',
         'current_period_end' => 'date',
+        'grace_until' => 'datetime',
         'custom_max_branches' => 'integer',
         'custom_max_students' => 'integer',
         'auto_renew' => 'boolean',
@@ -53,5 +56,10 @@ class TenantSubscription extends Model
     public function effectiveMaxStudents(): int
     {
         return $this->custom_max_students ?? $this->plan->max_students;
+    }
+
+    public function isInGracePeriod(): bool
+    {
+        return $this->grace_until !== null && $this->grace_until->isFuture();
     }
 }

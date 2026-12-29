@@ -84,6 +84,7 @@ class Batch41MobileNavAndUrduLocalizationTest extends TestCase
             ->get('http://pilot-urdu.educore.test/');
         $tenantResponse->assertOk();
         $tenantResponse->assertSee('overflow-x-hidden', false);
+        $tenantResponse->assertSee('<aside aria-label="Primary Navigation" class="hidden xl:flex', false);
         $tenantResponse->assertSee('aria-label="Primary Navigation"', false);
         $tenantResponse->assertSee('class="hidden xl:flex', false);
         $tenantResponse->assertSee('id="mobile-menu-toggle"', false);
@@ -96,7 +97,38 @@ class Batch41MobileNavAndUrduLocalizationTest extends TestCase
         $tenantResponse->assertSee('data-mobile-nav-link', false);
         $tenantResponse->assertSee('Academic Setup');
         $tenantResponse->assertSee('Expenses &amp; Refunds', false);
+        $tenantResponse->assertSee('/finance/vouchers', false);
+        $tenantResponse->assertSee('/finance/shifts', false);
+        $tenantResponse->assertSee('/notices', false);
+        $tenantResponse->assertSee('/settings/audit-logs', false);
+        $tenantResponse->assertSee('/exams/schedules', false);
         $tenantResponse->assertDontSee('/super-admin/plans', false);
+
+        // Teacher role only sees allowed sidebar links (not admin/finance management links)
+        $teacher = User::factory()->create([
+            'tenant_id' => $this->tenant->id,
+            'branch_id' => $this->branch->id,
+            'status' => 'active',
+        ]);
+        app(TenantContext::class)->setTenant($this->tenant, $this->branch);
+        app(PostgresTenantContext::class)->set($this->tenant->id);
+        app(PermissionRegistrar::class)->setPermissionsTeamId($this->tenant->id);
+        $teacherRole = Role::firstOrCreate([
+            'name' => 'teacher',
+            'guard_name' => 'web',
+            'tenant_id' => $this->tenant->id,
+        ]);
+        $teacherRole->syncPermissions(['students.view', 'attendance.mark', 'attendance.view', 'exams.enter_marks']);
+        $teacher->assignRole($teacherRole);
+
+        $teacherResponse = $this->actingAs($teacher)
+            ->get('http://pilot-urdu.educore.test/');
+        $teacherResponse->assertOk();
+        $teacherResponse->assertSee('/attendance/register', false);
+        $teacherResponse->assertSee('/exams/marks', false);
+        $teacherResponse->assertDontSee('/settings/staff', false);
+        $teacherResponse->assertDontSee('/finance/fee-structures', false);
+        $teacherResponse->assertDontSee('/finance/operations', false);
 
         // Super Admin sees platform links and not tenant links
         app(TenantContext::class)->clear();

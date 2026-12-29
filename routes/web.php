@@ -5,6 +5,7 @@ use App\Core\Printing\PdfReportService;
 use App\Core\Tenancy\TenantContext;
 use App\Http\Controllers\Auth\AccountSecurityController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\HealthController;
 use App\Modules\Finance\Controllers\PaymentWebhookController;
@@ -27,7 +28,12 @@ Route::get('/', function () {
         $currentBranch = app(TenantContext::class)->getBranch();
 
         if (auth()->check()) {
-            return view('tenant.dashboard', compact('tenant', 'currentBranch'));
+            $activeSubscription = app(\App\Modules\SuperAdmin\Services\QuotaEnforcementService::class)
+                ->getActiveSubscription($tenant);
+            $metrics = app(\App\Modules\Institute\Services\TenantDashboardMetricsService::class)
+                ->forTenant($tenant);
+
+            return view('tenant.dashboard', compact('tenant', 'currentBranch', 'activeSubscription', 'metrics'));
         }
 
         return view('landing.tenant', compact('tenant', 'currentBranch'));
@@ -39,6 +45,7 @@ Route::get('/', function () {
 
     $plans = \App\Modules\SuperAdmin\Models\SubscriptionPlan::query()
         ->where('is_active', true)
+        ->orderBy('sort_order')
         ->orderBy('price_pkr')
         ->get();
 
@@ -48,6 +55,10 @@ Route::get('/', function () {
 // Authentication Routes
 Route::get('/login', [LoginController::class, 'showLoginForm'])->middleware('guest')->name('login');
 Route::post('/login', [LoginController::class, 'login'])->middleware(['guest', 'throttle:30,1'])->name('login.post');
+Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->middleware('guest')->name('password.request');
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->middleware(['guest', 'throttle:5,1'])->name('password.email');
+Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->middleware('guest')->name('password.reset');
+Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->middleware(['guest', 'throttle:10,1'])->name('password.update');
 Route::get('/two-factor-challenge', [TwoFactorChallengeController::class, 'create'])->middleware('guest')->name('two-factor.login');
 Route::post('/two-factor-challenge', [TwoFactorChallengeController::class, 'store'])->middleware(['guest', 'throttle:15,1'])->name('two-factor.login.store');
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');
@@ -75,6 +86,8 @@ Route::prefix('super-admin')
         Route::post('/tenants/{tenant}/toggle-status', [SuperAdminDashboardController::class, 'toggleStatus'])->name('tenants.toggle-status');
         Route::view('/plans', 'super-admin.plans')->name('plans');
         Route::view('/billing', 'super-admin.billing')->name('billing');
+        Route::get('/audit-logs', [SuperAdminDashboardController::class, 'auditLogs'])->name('audit-logs');
+        Route::get('/payment-submissions/{submission}/proof', [SuperAdminDashboardController::class, 'downloadPaymentProof'])->name('payment-submissions.proof');
     });
 
 // Tenant Academic Setup & Staff Management
@@ -114,6 +127,24 @@ Route::prefix('settings')
             ->middleware(['signed', 'permission:institute.edit_settings'])
             ->name('export.download');
     });
+
+Route::middleware(['tenant', 'auth', 'permission:branch.manage|institute.edit_settings'])
+    ->get('/settings/branches', function () {
+        $tenant = app(TenantContext::class)->getTenant();
+        return view('tenant.settings.branches', compact('tenant'));
+    })->name('tenant.settings.branches');
+
+Route::middleware(['tenant', 'auth', 'permission:institute.edit_settings'])
+    ->get('/settings/billing', function () {
+        $tenant = app(TenantContext::class)->getTenant();
+        return view('tenant.settings.billing', compact('tenant'));
+    })->name('tenant.settings.billing');
+
+Route::middleware(['tenant', 'auth', 'permission:institute.edit_settings'])
+    ->get('/settings/institute', function () {
+        $tenant = app(TenantContext::class)->getTenant();
+        return view('tenant.settings.institute', compact('tenant'));
+    })->name('tenant.settings.institute');
 
 // Tenant Student Management
 Route::prefix('students')
@@ -186,6 +217,22 @@ Route::prefix('finance')
             $tenant = app(TenantContext::class)->getTenant();
             return view('tenant.finance.operations', compact('tenant'));
         })->middleware('permission:finance.manage_structures')->name('operations');
+
+        Route::get('/fee-proofs/{proof}/download', function (\App\Modules\Finance\Models\StudentFeePaymentProof $proof) {
+            $tenant = app(TenantContext::class)->getTenant();
+            if (!$tenant || $proof->tenant_id !== $tenant->id || !$proof->proof_path || !\Illuminate\Support\Facades\Storage::disk('local')->exists($proof->proof_path)) {
+                abort(404);
+            }
+            return \Illuminate\Support\Facades\Storage::disk('local')->download($proof->proof_path);
+        })->middleware('permission:finance.manage_structures|finance.collect_fee')->name('fee-proofs.download');
+
+        Route::get('/students/{student}/statement', function (Request $request, \App\Modules\Student\Models\Student $student, PdfReportService $pdfService) {
+            $tenant = app(TenantContext::class)->getTenant();
+            if (!$tenant || $student->tenant_id !== $tenant->id) {
+                abort(404);
+            }
+            return $pdfService->renderStudentFeeStatement($student, $request->query('format') === 'pdf');
+        })->middleware('permission:finance.view_vouchers|students.view')->name('student-statement');
     });
 
 // Tenant Attendance & Timetable Management
@@ -255,6 +302,9 @@ Route::prefix('portal')
         Route::post('/parent/leave', [PortalController::class, 'submitParentLeave'])
             ->middleware(['role:parent', 'throttle:20,1'])
             ->name('parent.leave');
+        Route::post('/parent/fee-proof', [PortalController::class, 'submitParentFeeProof'])
+            ->middleware(['role:parent', 'throttle:20,1'])
+            ->name('parent.fee-proof');
 
         Route::get('/student', [PortalController::class, 'studentDashboard'])
             ->middleware(['role:student', 'throttle:60,1'])
@@ -274,6 +324,10 @@ Route::prefix('notices')
     });
 
 Route::get('/health', HealthController::class)->name('health');
+
+Route::get('/search/quick', [\App\Http\Controllers\GlobalSearchController::class, 'search'])
+    ->middleware(['auth', 'throttle:60,1'])
+    ->name('global.quick-search');
 
 Route::post('/webhooks/payments/{provider}', [PaymentWebhookController::class, 'handle'])
     ->middleware('throttle:120,1')

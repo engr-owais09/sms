@@ -13,6 +13,11 @@ Schedule::command('educore:process-trial-expiry')
     ->withoutOverlapping()
     ->onOneServer();
 
+Schedule::command('educore:process-subscriptions --grace-days=7')
+    ->dailyAt('00:45')
+    ->withoutOverlapping()
+    ->onOneServer();
+
 Schedule::command('educore:backup-database --retention-days=14')
     ->dailyAt('02:00')
     ->withoutOverlapping()

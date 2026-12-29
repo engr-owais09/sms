@@ -13,7 +13,9 @@ use App\Modules\Finance\Models\FeeDiscount;
 use App\Modules\Finance\Models\FeePayment;
 use App\Modules\Finance\Models\FeeRefund;
 use App\Modules\Finance\Models\StudentFeeDiscount;
+use App\Modules\Finance\Models\StudentFeePaymentProof;
 use App\Modules\Finance\Services\ExpenseVoucherService;
+use App\Modules\Finance\Services\PaymentProcessingService;
 use App\Modules\Finance\Services\RefundManagementService;
 use App\Modules\Institute\Models\Branch;
 use App\Modules\Student\Models\Student;
@@ -23,7 +25,8 @@ use Livewire\Component;
 
 class ExpenseAndRefundConsole extends Component
 {
-    public string $activeTab = 'expenses'; // expenses | refunds | concessions
+    public string $activeTab = 'expenses'; // expenses | refunds | concessions | proofs
+    public string $proofRejectionReason = 'Payment not found in bank statement';
 
     // 1. Expense Voucher Fields
     public string $payeeName = '';
@@ -382,6 +385,80 @@ class ExpenseAndRefundConsole extends Component
         }
     }
 
+    public function approveFeeProof(string $proofId): void
+    {
+        $actor = $this->authorizeActor('finance.manage_structures');
+        $this->successMessage = null;
+        $this->errorMessage = null;
+
+        $tenant = app(TenantContext::class)->getTenant();
+        $proof = StudentFeePaymentProof::with(['student', 'invoice'])
+            ->where('tenant_id', $tenant?->id)
+            ->findOrFail($proofId);
+
+        if ($proof->status !== 'pending') {
+            $this->errorMessage = "Proof is already {$proof->status}.";
+            return;
+        }
+
+        try {
+            $methodForPayment = $proof->payment_method === 'cheque' ? 'cheque' : 'bank_transfer';
+            $payment = app(PaymentProcessingService::class)->processPayment(
+                $proof->student,
+                (float) $proof->amount_pkr,
+                [
+                    'payment_method' => $methodForPayment,
+                    'instrument_reference' => $proof->transaction_reference,
+                    'received_by_user_id' => $actor->id,
+                    'target_invoice_ids' => [$proof->fee_invoice_id],
+                    'notes' => "Verified parent deposit proof ({$proof->payment_method}): {$proof->transaction_reference}",
+                ]
+            );
+
+            $proof->update([
+                'status' => 'approved',
+                'fee_payment_id' => $payment->id,
+                'reviewed_by_user_id' => $actor->id,
+                'reviewed_at' => now(),
+                'rejection_reason' => null,
+            ]);
+
+            $this->successMessage = __('sms.fee_proofs.msg_approved', ['receipt' => $payment->receipt_number]);
+        } catch (\Throwable $e) {
+            $this->errorMessage = $e->getMessage();
+        }
+    }
+
+    public function rejectFeeProof(string $proofId): void
+    {
+        $actor = $this->authorizeActor('finance.manage_structures');
+        $this->successMessage = null;
+        $this->errorMessage = null;
+
+        $tenant = app(TenantContext::class)->getTenant();
+        $proof = StudentFeePaymentProof::where('tenant_id', $tenant?->id)->findOrFail($proofId);
+
+        if ($proof->status !== 'pending') {
+            $this->errorMessage = "Proof is already {$proof->status}.";
+            return;
+        }
+
+        $reason = trim($this->proofRejectionReason);
+        if ($reason === '') {
+            $this->errorMessage = 'Rejection reason is required.';
+            return;
+        }
+
+        $proof->update([
+            'status' => 'rejected',
+            'rejection_reason' => $reason,
+            'reviewed_by_user_id' => $actor->id,
+            'reviewed_at' => now(),
+        ]);
+
+        $this->successMessage = __('sms.fee_proofs.msg_rejected');
+    }
+
     public function render()
     {
         $tenant = app(TenantContext::class)->getTenant();
@@ -423,6 +500,16 @@ class ExpenseAndRefundConsole extends Component
         $assetAccounts = $tenant ? ChartOfAccount::where('tenant_id', $tenant->id)->whereIn('account_code', ['1010', '1020', '1021'])->get() : collect();
         $categories = $tenant ? FeeCategory::where('tenant_id', $tenant->id)->where('is_active', true)->get() : collect();
         $students = $tenant ? Student::where('tenant_id', $tenant->id)->where('status', 'active')->orderBy('first_name')->limit(100)->get() : collect();
+        $feeProofs = $tenant
+            ? StudentFeePaymentProof::with(['student', 'invoice', 'submitter', 'feePayment'])
+                ->where('tenant_id', $tenant->id)
+                ->latest()
+                ->limit(30)
+                ->get()
+            : collect();
+        $pendingProofCount = $tenant
+            ? StudentFeePaymentProof::where('tenant_id', $tenant->id)->where('status', 'pending')->count()
+            : 0;
 
         return view('livewire.finance.expense-and-refund-console', [
             'tenant' => $tenant,
@@ -435,6 +522,8 @@ class ExpenseAndRefundConsole extends Component
             'assetAccounts' => $assetAccounts,
             'categories' => $categories,
             'students' => $students,
+            'feeProofs' => $feeProofs,
+            'pendingProofCount' => $pendingProofCount,
             'isRtl' => app()->getLocale() === 'ur',
         ]);
     }

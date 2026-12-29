@@ -8,6 +8,7 @@ use App\Modules\Exam\Models\ExamMark;
 use App\Modules\Exam\Models\ExamResult;
 use App\Modules\Finance\Models\FeeInvoice;
 use App\Modules\Finance\Models\FeePayment;
+use App\Modules\Student\Models\Student;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\View;
 
@@ -88,6 +89,48 @@ class PdfReportService
             'reports.bilingual-report-card',
             $data,
             "Report_Card_{$result->student->admission_number}.pdf",
+            ['landscape' => false, 'paper_size' => 'a4'],
+            $asPdf
+        );
+    }
+
+    public function renderStudentFeeStatement(Student $student, bool $asPdf = false): Response
+    {
+        $student->load(['tenant', 'branch', 'guardians']);
+
+        $invoices = FeeInvoice::with('items.feeCategory')
+            ->where('tenant_id', $student->tenant_id)
+            ->where('student_id', $student->id)
+            ->orderBy('due_date')
+            ->get();
+
+        $payments = FeePayment::with('receivedByUser')
+            ->where('tenant_id', $student->tenant_id)
+            ->where('student_id', $student->id)
+            ->whereIn('status', ['posted', 'partially_refunded'])
+            ->orderBy('payment_date')
+            ->get();
+
+        $totalBilled = round((float) $invoices->where('status', '!=', 'cancelled')->sum('total_amount'), 2);
+        $totalPaid = round((float) $payments->sum('amount_tendered'), 2);
+        $outstandingBalance = max(0.00, round((float) $invoices->whereIn('status', ['unpaid', 'partially_paid', 'issued'])->sum(fn ($i) => (float) $i->total_amount - (float) $i->paid_amount), 2));
+
+        $data = [
+            'tenant' => $student->tenant,
+            'branch' => $student->branch,
+            'student' => $student,
+            'invoices' => $invoices,
+            'payments' => $payments,
+            'totalBilled' => $totalBilled,
+            'totalPaid' => $totalPaid,
+            'outstandingBalance' => $outstandingBalance,
+            'urduFontBase64' => $this->getFontBase64(),
+        ];
+
+        return $this->deliver(
+            'reports.student-fee-statement',
+            $data,
+            "Fee_Statement_{$student->admission_number}.pdf",
             ['landscape' => false, 'paper_size' => 'a4'],
             $asPdf
         );

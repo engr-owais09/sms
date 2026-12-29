@@ -160,7 +160,10 @@ class PhaseR6CommsAndPaymentsTest extends TestCase
         $this->assertSame('past_due', $sub->fresh()->status);
 
         // Simulate 10 days past due -> suspended
-        TenantSubscription::where('id', $sub->id)->update(['updated_at' => now()->subDays(10)]);
+        TenantSubscription::where('id', $sub->id)->update([
+            'updated_at' => now()->subDays(10),
+            'grace_until' => now()->subDays(3),
+        ]);
         $this->artisan('educore:process-subscriptions', ['--grace-days' => 7])->assertExitCode(0);
         $this->assertSame('suspended', $sub->fresh()->status);
         $this->assertSame('suspended', $prov['tenant']->fresh()->status);

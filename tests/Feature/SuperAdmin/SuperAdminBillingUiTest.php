@@ -59,5 +59,41 @@ class SuperAdminBillingUiTest extends TestCase
         $tenant->refresh();
         $this->assertEquals('paid', $inv->status);
         $this->assertEquals('active', $tenant->status);
+
+        // 3. Billing console lists active institute subscriptions & formatted plan labels
+        Livewire::test(TenantBillingConsole::class)
+            ->assertSee('Active Institute Subscriptions')
+            ->assertSee('Beaconhouse Billing UI')
+            ->assertSee('Pro Plus Network — PKR 55,000/mo');
+
+        // 4. Plan Manager edit, hide/show, and delete protection for assigned plans
+        $manager = Livewire::test(SubscriptionPlanManager::class);
+
+        $manager->call('editPlan', $plan->id)
+            ->set('name', 'Pro Plus Network v2')
+            ->set('description', 'Updated network tier description.')
+            ->call('createPlan')
+            ->assertSee('Subscription plan updated successfully!');
+
+        $this->assertEquals('Pro Plus Network v2', $plan->fresh()->name);
+
+        // Assigned plan cannot be deleted
+        $manager->call('deletePlan', $plan->id)
+            ->assertSee('Cannot delete a plan currently assigned to institutes');
+
+        // Hide and re-show assigned plan
+        $manager->call('toggleActive', $plan->id)
+            ->assertSee('is now hidden');
+        $this->assertFalse($plan->fresh()->is_active);
+
+        $manager->call('toggleActive', $plan->id)
+            ->assertSee('is now visible');
+        $this->assertTrue($plan->fresh()->is_active);
+
+        // Unassigned plan can be deleted cleanly
+        $starter = SubscriptionPlan::where('code', 'starter')->firstOrFail();
+        $manager->call('deletePlan', $starter->id)
+            ->assertSee('deleted successfully');
+        $this->assertNull(SubscriptionPlan::find($starter->id));
     }
 }

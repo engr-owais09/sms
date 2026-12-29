@@ -26,6 +26,9 @@
     @if(session('status'))
         <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm">✓ {{ session('status') }}</div>
     @endif
+    @if($errors->any())
+        <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-lg text-sm">✕ {{ $errors->first() }}</div>
+    @endif
 
     @if($activeChild)
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -61,18 +64,32 @@
                                     <th class="py-2.5 px-4 text-start">{{ __('sms.portals.col_period') }}</th>
                                     <th class="py-2.5 px-4 text-end">{{ __('sms.portals.col_total') }}</th>
                                     <th class="py-2.5 px-4 text-start">{{ __('sms.portals.col_status') }}</th>
+                                    <th class="py-2.5 px-4 text-start">{{ __('sms.fee_proofs.col_verification') }}</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-slate-100">
                                 @forelse($invoices as $inv)
+                                    @php
+                                        $latestProof = $inv->paymentProofs->sortByDesc('created_at')->first();
+                                    @endphp
                                     <tr>
-                                        <td class="py-2.5 px-4 font-mono font-bold text-indigo-700">{{ $inv->invoice_number }}</td>
+                                        <td class="py-2.5 px-4 font-mono font-bold text-indigo-700" dir="ltr">{{ $inv->invoice_number }}</td>
                                         <td class="py-2.5 px-4">{{ $inv->billing_period }}</td>
-                                        <td class="py-2.5 px-4 text-end font-mono">PKR {{ number_format((float) $inv->total_amount, 2) }}</td>
+                                        <td class="py-2.5 px-4 text-end font-mono" dir="ltr">PKR {{ number_format((float) $inv->total_amount, 2) }}</td>
                                         <td class="py-2.5 px-4 uppercase font-bold">{{ $inv->status }}</td>
+                                        <td class="py-2.5 px-4 text-[11px]">
+                                            @if($latestProof)
+                                                <span class="font-bold uppercase {{ $latestProof->status === 'approved' ? 'text-emerald-700' : ($latestProof->status === 'rejected' ? 'text-rose-700' : 'text-amber-700') }}">
+                                                    {{ $latestProof->status }}
+                                                </span>
+                                                <span dir="ltr" class="font-mono text-slate-500 ms-1">({{ $latestProof->transaction_reference }})</span>
+                                            @else
+                                                <span class="text-slate-400">—</span>
+                                            @endif
+                                        </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="4" class="py-6 text-center text-slate-400">{{ __('sms.portals.no_vouchers') }}</td></tr>
+                                    <tr><td colspan="5" class="py-6 text-center text-slate-400">{{ __('sms.portals.no_vouchers') }}</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -81,6 +98,41 @@
             </div>
 
             <div class="space-y-6">
+                @php
+                    $unpaidChildInvoices = $invoices->whereIn('status', ['unpaid', 'partially_paid']);
+                @endphp
+                @if($unpaidChildInvoices->isNotEmpty())
+                    <div class="bg-white rounded-xl border border-indigo-200 p-5 shadow-sm space-y-3">
+                        <h2 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">{{ __('sms.fee_proofs.parent_upload_heading') }}</h2>
+                        <form method="POST" action="{{ route('portal.parent.fee-proof') }}" enctype="multipart/form-data" class="space-y-3">
+                            @csrf
+                            <input type="hidden" name="student_id" value="{{ $activeChild->id }}">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">{{ __('sms.fee_proofs.label_voucher') }}</label>
+                                <select name="fee_invoice_id" required class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg">
+                                    @foreach($unpaidChildInvoices as $ui)
+                                        <option value="{{ $ui->id }}">{{ $ui->invoice_number }} — PKR {{ number_format($ui->balance, 2) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <select name="payment_method" required class="px-3 py-2 text-xs border border-slate-300 rounded-lg">
+                                    <option value="bank_transfer">Bank Transfer</option>
+                                    <option value="jazzcash">JazzCash</option>
+                                    <option value="easypaisa">Easypaisa</option>
+                                    <option value="1bill">1Link 1Bill</option>
+                                </select>
+                                <input type="number" step="0.01" min="1" name="amount_pkr" required value="{{ $unpaidChildInvoices->first()->balance }}" placeholder="Amount PKR" dir="ltr" class="px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono">
+                            </div>
+                            <input type="text" name="transaction_reference" required placeholder="Transaction / Slip Ref #" dir="ltr" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono">
+                            <input type="file" name="proof_file" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-[11px] text-slate-600">
+                            <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg">
+                                {{ __('sms.fee_proofs.btn_parent_submit') }}
+                            </button>
+                        </form>
+                    </div>
+                @endif
+
                 <!-- Leave Request Form -->
                 <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm space-y-3">
                     <h2 class="text-sm font-bold text-slate-900 border-b border-slate-100 pb-2">Apply for Student Leave</h2>

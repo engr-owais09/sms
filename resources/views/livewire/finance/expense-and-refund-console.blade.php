@@ -10,15 +10,21 @@
             </p>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-            <button type="button" wire:click="$set('activeTab', 'expenses')" class="px-4 py-2 rounded-lg text-xs font-bold {{ $activeTab === 'expenses' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-                💸 {{ __('sms.finance.tab_expenses') }}
+        <div class="flex flex-wrap xl:flex-nowrap items-center gap-2 shrink-0">
+            <button type="button" wire:click="$set('activeTab', 'expenses')" class="px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap {{ $activeTab === 'expenses' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                {{ __('sms.finance.tab_expenses') }}
             </button>
-            <button type="button" wire:click="$set('activeTab', 'refunds')" class="px-4 py-2 rounded-lg text-xs font-bold {{ $activeTab === 'refunds' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-                ↩️ {{ __('sms.finance.tab_refunds') }}
+            <button type="button" wire:click="$set('activeTab', 'refunds')" class="px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap {{ $activeTab === 'refunds' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                {{ __('sms.finance.tab_refunds') }}
             </button>
-            <button type="button" wire:click="$set('activeTab', 'concessions')" class="px-4 py-2 rounded-lg text-xs font-bold {{ $activeTab === 'concessions' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-                🎖️ {{ __('sms.finance.tab_concessions') }}
+            <button type="button" wire:click="$set('activeTab', 'concessions')" class="px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap {{ $activeTab === 'concessions' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                {{ __('sms.finance.tab_concessions') }}
+            </button>
+            <button type="button" wire:click="$set('activeTab', 'proofs')" class="px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5 {{ $activeTab === 'proofs' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                <span>{{ __('sms.fee_proofs.tab_label') }}</span>
+                @if(($pendingProofCount ?? 0) > 0)
+                    <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-400 text-slate-900">{{ $pendingProofCount }}</span>
+                @endif
             </button>
         </div>
     </div>
@@ -279,6 +285,85 @@
                         </tbody>
                     </table>
                 </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- TAB 4: PARENT FEE PAYMENT PROOFS -->
+    @if($activeTab === 'proofs')
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900">{{ __('sms.fee_proofs.queue_heading') }}</h2>
+                    <p class="text-xs text-slate-500">{{ __('sms.fee_proofs.queue_subtitle') }}</p>
+                </div>
+                <label for="proof_rejection_reason" class="sr-only">{{ __('sms.fee_proofs.reject_reason_placeholder') }}</label>
+                <input id="proof_rejection_reason" type="text" wire:model="proofRejectionReason" placeholder="{{ __('sms.fee_proofs.reject_reason_placeholder') }}" class="px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white sm:w-64">
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-start text-xs text-slate-600">
+                    <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
+                        <tr>
+                            <th class="py-3 px-4 text-start">{{ __('sms.finance.col_student') }}</th>
+                            <th class="py-3 px-4 text-start">{{ __('sms.finance.col_voucher_no') }}</th>
+                            <th class="py-3 px-4 text-start">{{ __('sms.fee_proofs.col_method_ref') }}</th>
+                            <th class="py-3 px-4 text-end">{{ __('sms.finance.col_amount') }}</th>
+                            <th class="py-3 px-4 text-center">{{ __('sms.fee_proofs.col_slip') }}</th>
+                            <th class="py-3 px-4 text-center">{{ __('sms.common.status') }}</th>
+                            <th class="py-3 px-4 text-center">{{ __('sms.common.actions') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @forelse($feeProofs as $pf)
+                            <tr class="hover:bg-slate-50">
+                                <td class="py-3 px-4 font-bold text-slate-900">{{ $pf->student?->full_name ?? '—' }}</td>
+                                <td class="py-3 px-4 font-mono" dir="ltr">{{ $pf->invoice?->invoice_number ?? '—' }}</td>
+                                <td class="py-3 px-4">
+                                    <div class="uppercase font-bold text-slate-700">{{ str_replace('_', ' ', $pf->payment_method) }}</div>
+                                    <div class="font-mono text-[11px] text-slate-500" dir="ltr">{{ $pf->transaction_reference }}</div>
+                                </td>
+                                <td class="py-3 px-4 text-end font-mono font-bold whitespace-nowrap" dir="ltr">PKR {{ number_format((float) $pf->amount_pkr, 2) }}</td>
+                                <td class="py-3 px-4 text-center">
+                                    @if($pf->proof_path)
+                                        <a href="{{ route('tenant.finance.fee-proofs.download', $pf) }}" class="text-indigo-600 font-bold hover:underline">
+                                            {{ __('sms.fee_proofs.download_slip') }}
+                                        </a>
+                                    @else
+                                        <span class="text-slate-400">—</span>
+                                    @endif
+                                </td>
+                                <td class="py-3 px-4 text-center">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $pf->status === 'approved' ? 'bg-emerald-100 text-emerald-800' : ($pf->status === 'rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
+                                        {{ $pf->status }}
+                                    </span>
+                                </td>
+                                <td class="py-3 px-4 text-center whitespace-nowrap">
+                                    @if($pf->status === 'pending')
+                                        <div class="inline-flex items-center gap-2">
+                                            <button type="button" wire:click="approveFeeProof('{{ $pf->id }}')" class="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold text-[11px]">
+                                                {{ __('sms.fee_proofs.btn_approve') }}
+                                            </button>
+                                            <button type="button" wire:click="rejectFeeProof('{{ $pf->id }}')" class="px-2.5 py-1 bg-rose-50 border border-rose-300 text-rose-700 hover:bg-rose-100 rounded font-bold text-[11px]">
+                                                {{ __('sms.fee_proofs.btn_reject') }}
+                                            </button>
+                                        </div>
+                                    @elseif($pf->status === 'approved' && $pf->feePayment)
+                                        <a href="{{ route('tenant.finance.receipt-print', $pf->feePayment) }}" target="_blank" class="text-indigo-600 font-bold hover:underline">
+                                            {{ $pf->feePayment->receipt_number }}
+                                        </a>
+                                    @else
+                                        <span class="text-slate-400">{{ $pf->rejection_reason ?? '—' }}</span>
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="py-8 text-center text-slate-400">{{ __('sms.fee_proofs.empty') }}</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
             </div>
         </div>
     @endif

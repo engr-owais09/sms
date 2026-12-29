@@ -15,6 +15,12 @@
             </p>
         </div>
 
+        @if(session('status'))
+            <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm">
+                {{ session('status') }}
+            </div>
+        @endif
+
         @if($errors->any())
             <div class="bg-rose-50 border border-rose-200 text-rose-800 px-4 py-3 rounded-lg text-sm">
                 {{ $errors->first() }}
@@ -56,6 +62,9 @@
                     <input type="checkbox" name="remember" class="rounded text-indigo-600">
                     <span>{{ __('sms.auth.remember_me') }}</span>
                 </label>
+                <a href="{{ route('password.request') }}" class="text-indigo-600 font-semibold hover:underline">
+                    {{ __('sms.auth.forgot_link') }}
+                </a>
             </div>
 
             <button
