@@ -25,6 +25,10 @@ class QuotaEnforcementService
             throw new QuotaExceededException("Tenant '{$tenant->name}' does not have an active subscription.");
         }
 
+        if ($sub->hasUnlimitedBranches()) {
+            return;
+        }
+
         $currentCount = Branch::withoutGlobalScopes()->where('tenant_id', $tenant->id)->count();
         $limit = $sub->effectiveMaxBranches();
 
@@ -38,6 +42,10 @@ class QuotaEnforcementService
         $sub = $this->getActiveSubscription($tenant);
         if (!$sub) {
             throw new QuotaExceededException("Tenant '{$tenant->name}' does not have an active subscription.");
+        }
+
+        if ($sub->hasUnlimitedStudents()) {
+            return;
         }
 
         $currentCount = Student::withoutGlobalScopes()

@@ -41,6 +41,23 @@
         </button>
     </div>
 
+    <!-- Monthly Usage Billing Runner (Method A Split Billing) -->
+    <div class="bg-white rounded-xl shadow-sm border border-emerald-200 p-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+            <h2 class="text-sm font-bold text-emerald-950">{{ __('sms.super_admin.usage_billing_heading') }}</h2>
+            <p class="text-xs text-slate-500 mt-0.5">{{ __('sms.super_admin.usage_billing_desc') }}</p>
+        </div>
+        <div class="flex flex-wrap items-end gap-2 shrink-0">
+            <div>
+                <label for="usage_month_input" class="block text-[10px] font-semibold text-slate-600 uppercase mb-1">{{ __('sms.super_admin.label_usage_month') }}</label>
+                <input id="usage_month_input" type="month" wire:model="usageMonth" dir="ltr" class="px-3 py-2 text-xs border border-slate-300 rounded-lg font-mono">
+            </div>
+            <button type="button" wire:click="runMonthlyUsageBilling" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs">
+                {{ __('sms.super_admin.btn_run_usage_billing') }}
+            </button>
+        </div>
+    </div>
+
     <!-- Payment Verification Queue -->
     <div id="verifications" class="bg-white rounded-xl shadow-sm border border-amber-200 overflow-hidden">
         <div class="p-4 border-b border-amber-200 bg-amber-50 flex items-center justify-between">
@@ -149,7 +166,9 @@
                             <td class="py-3 px-4 whitespace-nowrap" dir="ltr">
                                 @if($sub->plan)
                                     <span class="font-mono font-semibold">PKR {{ number_format((float) $sub->plan->price_pkr, 0) }}</span>
-                                    @if($sub->plan->isPerStudentRent() && (float) $sub->plan->per_student_rate_pkr > 0)
+                                    @if($sub->plan->hasProgressiveSlabs())
+                                        <span class="text-emerald-700 font-mono text-[11px]"> + {{ number_format($sub->plan->startingStudentRatePkr(), 0) }}→{{ number_format($sub->plan->lowestStudentRatePkr(), 0) }}/stu</span>
+                                    @elseif($sub->plan->isPerStudentRent() && (float) $sub->plan->per_student_rate_pkr > 0)
                                         <span class="text-emerald-700 font-mono text-[11px]"> + {{ number_format((float) $sub->plan->per_student_rate_pkr, 0) }}/stu/mo</span>
                                     @endif
                                 @else
@@ -157,7 +176,9 @@
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-center whitespace-nowrap" dir="ltr">
-                                {{ $sub->effectiveMaxBranches() }} / {{ number_format($sub->effectiveMaxStudents()) }}
+                                {{ $sub->hasUnlimitedBranches() ? __('sms.super_admin.unlimited_label') : $sub->effectiveMaxBranches() }}
+                                /
+                                {{ $sub->hasUnlimitedStudents() ? __('sms.super_admin.unlimited_label') : number_format($sub->effectiveMaxStudents()) }}
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap font-mono text-[11px]" dir="ltr">
                                 <div>{{ $sub->current_period_start?->format('Y-m-d') ?? '—' }} → {{ $sub->current_period_end?->format('Y-m-d') ?? '—' }}</div>
@@ -254,6 +275,7 @@
                 <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
                     <tr>
                         <th class="py-3 px-4 text-start">{{ __('sms.super_admin.col_invoice_no') }}</th>
+                        <th class="py-3 px-4 text-center">{{ __('sms.super_admin.col_type') }}</th>
                         <th class="py-3 px-4 text-start">{{ __('sms.super_admin.col_institute_name') }}</th>
                         <th class="py-3 px-4 text-start">{{ __('sms.super_admin.col_plan') }}</th>
                         <th class="py-3 px-4 text-end">{{ __('sms.super_admin.col_total') }}</th>
@@ -265,6 +287,16 @@
                     @forelse($invoices as $inv)
                         <tr class="hover:bg-slate-50">
                             <td class="py-3 px-4 font-mono font-bold text-slate-900" dir="ltr">{{ $inv->invoice_number }}</td>
+                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold {{ $inv->invoice_type === 'monthly_usage' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : ($inv->invoice_type === 'base_term' ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-600') }}">
+                                    {{ $inv->typeLabel() }}
+                                </span>
+                                @if($inv->invoice_type === 'monthly_usage')
+                                    <div class="text-[10px] text-slate-500 font-mono mt-0.5" dir="ltr">
+                                        {{ number_format($inv->active_student_count) }} stu{{ $inv->extra_campus_count > 0 ? ' • +' . $inv->extra_campus_count . ' campus' : '' }}
+                                    </div>
+                                @endif
+                            </td>
                             <td class="py-3 px-4 font-semibold">{{ $inv->tenant->name ?? '—' }}</td>
                             <td class="py-3 px-4"><bdi dir="ltr">{{ $inv->subscription->plan->name ?? '—' }}</bdi></td>
                             <td class="py-3 px-4 text-end font-mono font-bold whitespace-nowrap" dir="ltr">PKR {{ number_format($inv->total_amount_pkr, 2) }}</td>
@@ -285,7 +317,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="py-8 text-center text-slate-400">{{ __('sms.super_admin.no_invoices') }}</td>
+                            <td colspan="7" class="py-8 text-center text-slate-400">{{ __('sms.super_admin.no_invoices') }}</td>
                         </tr>
                     @endforelse
                 </tbody>

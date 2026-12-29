@@ -228,8 +228,8 @@
                                 @endif
                             </td>
                             <td class="px-5 py-4 text-center text-xs whitespace-nowrap" dir="ltr">
-                                <div class="font-semibold text-slate-800">{{ $t->branches->count() }} / {{ $sub?->effectiveMaxBranches() ?? '—' }} br</div>
-                                <div class="text-[11px] text-slate-500">{{ number_format($stuCount) }} / {{ $sub ? number_format($sub->effectiveMaxStudents()) : '—' }} stu</div>
+                                <div class="font-semibold text-slate-800">{{ $t->branches->count() }} / {{ $sub?->hasUnlimitedBranches() ? '∞' : ($sub?->effectiveMaxBranches() ?? '—') }} br</div>
+                                <div class="text-[11px] text-slate-500">{{ number_format($stuCount) }} / {{ $sub?->hasUnlimitedStudents() ? '∞' : ($sub ? number_format($sub->effectiveMaxStudents()) : '—') }} stu</div>
                             </td>
                             <td class="px-5 py-4">
                                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $t->status === 'active' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : (in_array($t->status, ['trial', 'pending_verification']) ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-rose-50 text-rose-700 border border-rose-200') }}">

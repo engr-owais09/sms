@@ -109,10 +109,15 @@
                                     </div>
                                     <div class="mt-2 font-mono text-xs font-bold text-indigo-700" dir="ltr">
                                         PKR {{ number_format((float) $plan->price_pkr, 0) }}
-                                        @if($plan->isPerStudentRent() && (float) $plan->per_student_rate_pkr > 0)
-                                            <span class="text-emerald-700">+ PKR {{ number_format((float) $plan->per_student_rate_pkr, 0) }}/stu/mo</span>
+                                        @if($plan->isPerStudentRent())
+                                            <span class="text-emerald-700">+ PKR {{ number_format($plan->startingStudentRatePkr(), 0) }}→{{ number_format($plan->lowestStudentRatePkr(), 0) }}/stu/mo</span>
                                         @endif
                                     </div>
+                                    @if($plan->unlimited_students && $plan->unlimited_campuses)
+                                        <div class="text-[10px] text-slate-600 mt-1">
+                                            ✓ Unlimited Students & Campuses (1 incl.{{ (float) $plan->extra_campus_rate_pkr > 0 ? ', +PKR ' . number_format((float) $plan->extra_campus_rate_pkr, 0) . '/extra' : '' }})
+                                        </div>
+                                    @endif
                                     @if($plan->promo_badge)
                                         <span class="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">
                                             <bdi dir="ltr">{{ $plan->promo_badge }}</bdi>

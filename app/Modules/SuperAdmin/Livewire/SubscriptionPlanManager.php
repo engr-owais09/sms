@@ -4,6 +4,7 @@ namespace App\Modules\SuperAdmin\Livewire;
 
 use App\Modules\SuperAdmin\Models\SubscriptionPlan;
 use App\Modules\SuperAdmin\Services\SubscriptionPlanService;
+use App\Modules\SuperAdmin\Services\UsageMeteringService;
 use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 
@@ -18,6 +19,14 @@ class SubscriptionPlanManager extends Component
     public string $pricingModel = 'flat_overage';
     public float $pricePkr = 15000.00;
     public float $perStudentRatePkr = 0.00;
+    public int $includedCampuses = 1;
+    public float $extraCampusRatePkr = 0.00;
+    public bool $unlimitedCampuses = false;
+    public bool $unlimitedStudents = false;
+    public float $slab1Rate = 40.00;
+    public float $slab2Rate = 30.00;
+    public float $slab3Rate = 25.00;
+    public float $slab4Rate = 20.00;
     public string $promoBadge = '';
     public ?float $promoPricePkr = null;
     public float $discountPercentage = 0.00;
@@ -58,6 +67,15 @@ class SubscriptionPlanManager extends Component
         $this->pricingModel = $plan->pricing_model ?? 'flat_overage';
         $this->pricePkr = (float) $plan->price_pkr;
         $this->perStudentRatePkr = (float) $plan->per_student_rate_pkr;
+        $this->includedCampuses = max(1, (int) ($plan->included_campuses ?? 1));
+        $this->extraCampusRatePkr = (float) ($plan->extra_campus_rate_pkr ?? 0.00);
+        $this->unlimitedCampuses = (bool) $plan->unlimited_campuses;
+        $this->unlimitedStudents = (bool) $plan->unlimited_students;
+        $slabs = $plan->resolvedStudentSlabs();
+        $this->slab1Rate = (float) ($slabs[0]['rate_pkr'] ?? 40.00);
+        $this->slab2Rate = (float) ($slabs[1]['rate_pkr'] ?? 30.00);
+        $this->slab3Rate = (float) ($slabs[2]['rate_pkr'] ?? 25.00);
+        $this->slab4Rate = (float) ($slabs[3]['rate_pkr'] ?? 20.00);
         $this->promoBadge = $plan->promo_badge ?? '';
         $this->promoPricePkr = $plan->promo_price_pkr !== null ? (float) $plan->promo_price_pkr : null;
         $this->discountPercentage = (float) $plan->discount_percentage;
@@ -86,7 +104,7 @@ class SubscriptionPlanManager extends Component
             return;
         }
 
-        if ($this->pricePkr < 0 || $this->perStudentRatePkr < 0 || $this->maxBranches < 1 || $this->maxStudents < 1 || $this->maxStaff < 1) {
+        if ($this->pricePkr < 0 || $this->perStudentRatePkr < 0 || $this->extraCampusRatePkr < 0 || $this->includedCampuses < 1 || $this->maxBranches < 1 || $this->maxStudents < 1 || $this->maxStaff < 1) {
             $this->errorMessage = 'Prices cannot be negative and capacity limits must be at least 1.';
             return;
         }
@@ -107,6 +125,10 @@ class SubscriptionPlanManager extends Component
             default => 1,
         };
 
+        $studentSlabs = $this->pricingModel === 'base_plus_student'
+            ? UsageMeteringService::buildDefaultSlabs($this->slab1Rate, $this->slab2Rate, $this->slab3Rate, $this->slab4Rate)
+            : null;
+
         $payload = [
             'code' => $normalizedCode,
             'name' => $trimmedName,
@@ -115,7 +137,12 @@ class SubscriptionPlanManager extends Component
             'pricing_model' => $this->pricingModel,
             'duration_months' => $durationMonths,
             'price_pkr' => $this->pricePkr,
-            'per_student_rate_pkr' => $this->perStudentRatePkr,
+            'per_student_rate_pkr' => $this->pricingModel === 'base_plus_student' ? $this->slab1Rate : $this->perStudentRatePkr,
+            'student_slabs_json' => $studentSlabs,
+            'included_campuses' => max(1, $this->includedCampuses),
+            'extra_campus_rate_pkr' => max(0, $this->extraCampusRatePkr),
+            'unlimited_campuses' => $this->unlimitedCampuses,
+            'unlimited_students' => $this->unlimitedStudents,
             'promo_badge' => trim($this->promoBadge) !== '' ? trim($this->promoBadge) : null,
             'promo_price_pkr' => $this->promoPricePkr !== null && $this->promoPricePkr >= 0 ? $this->promoPricePkr : null,
             'discount_percentage' => max(0, min(100, $this->discountPercentage)),
@@ -200,6 +227,14 @@ class SubscriptionPlanManager extends Component
         $this->pricingModel = 'flat_overage';
         $this->pricePkr = 15000.00;
         $this->perStudentRatePkr = 0.00;
+        $this->includedCampuses = 1;
+        $this->extraCampusRatePkr = 0.00;
+        $this->unlimitedCampuses = false;
+        $this->unlimitedStudents = false;
+        $this->slab1Rate = 40.00;
+        $this->slab2Rate = 30.00;
+        $this->slab3Rate = 25.00;
+        $this->slab4Rate = 20.00;
         $this->promoBadge = '';
         $this->promoPricePkr = null;
         $this->discountPercentage = 0.00;

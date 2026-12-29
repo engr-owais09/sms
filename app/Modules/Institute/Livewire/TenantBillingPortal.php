@@ -10,6 +10,7 @@ use App\Modules\SuperAdmin\Models\SubscriptionInvoice;
 use App\Modules\SuperAdmin\Models\SubscriptionPlan;
 use App\Modules\SuperAdmin\Services\QuotaEnforcementService;
 use App\Modules\SuperAdmin\Services\SubscriptionBillingService;
+use App\Modules\SuperAdmin\Services\UsageMeteringService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Support\Facades\Log;
@@ -136,6 +137,10 @@ class TenantBillingPortal extends Component
 
         $unpaidInvoices = $invoices->where('status', 'unpaid')->values();
 
+        $usageEstimate = ($tenant && $subscription && $subscription->plan && $subscription->plan->isPerStudentRent())
+            ? app(UsageMeteringService::class)->estimateCurrentMonthUsage($tenant, $subscription->plan)
+            : null;
+
         return view('livewire.institute.tenant-billing-portal', [
             'tenant' => $tenant,
             'subscription' => $subscription,
@@ -144,6 +149,7 @@ class TenantBillingPortal extends Component
             'staffUsed' => $staffUsed,
             'invoices' => $invoices,
             'unpaidInvoices' => $unpaidInvoices,
+            'usageEstimate' => $usageEstimate,
             'availablePlans' => SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->orderBy('price_pkr')->get(),
         ]);
     }

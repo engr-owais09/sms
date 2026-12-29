@@ -58,6 +58,17 @@ class Branch extends Model
                     ->assertCanCreateBranch($tenant);
             }
         });
+
+        static::saved(function (Branch $branch) {
+            if (!$branch->tenant_id || $branch->status !== 'active') {
+                return;
+            }
+
+            if ($branch->wasRecentlyCreated || $branch->wasChanged('status') || $branch->wasChanged('deleted_at')) {
+                app(\App\Modules\SuperAdmin\Services\UsageMeteringService::class)
+                    ->recordSnapshot($branch->tenant_id);
+            }
+        });
     }
 
     public function users(): HasMany

@@ -5,21 +5,48 @@ namespace App\Console\Commands;
 use App\Modules\SuperAdmin\Models\SubscriptionInvoice;
 use App\Modules\SuperAdmin\Models\TenantSubscription;
 use App\Modules\SuperAdmin\Services\SubscriptionBillingService;
+use App\Modules\SuperAdmin\Services\UsageMeteringService;
+use Carbon\Carbon;
 use Illuminate\Console\Command;
 
 class ProcessSubscriptionLifecycleCommand extends Command
 {
-    protected $signature = 'educore:process-subscriptions {--grace-days=7 : Days after past_due before suspension}';
+    protected $signature = 'educore:process-subscriptions
+        {--grace-days=7 : Days after past_due before suspension}
+        {--generate-usage : Force monthly usage invoice generation}
+        {--usage-month= : Billing month (YYYY-MM) for usage invoices}';
 
-    protected $description = 'Automate renewal invoices, trial expiry, past-due grace period, and suspension lifecycle';
+    protected $description = 'Automate usage snapshots, monthly usage bills, renewal invoices, trial expiry, past-due grace period, and suspension lifecycle';
 
     public function handle(): int
     {
         $now = now();
         $graceDays = max(1, (int) $this->option('grace-days'));
+        $billingService = app(SubscriptionBillingService::class);
+        $meteringService = app(UsageMeteringService::class);
+
+        // 0. Sync high-water mark usage snapshots for active & past-due tenants
+        $snapshotsSynced = $meteringService->syncAllActiveTenantSnapshots($now);
 
         // 1. Pre-generate renewal invoices 7 days before active plan expiry
-        $renewalsCreated = app(SubscriptionBillingService::class)->generateDueRenewalInvoices(7);
+        $renewalsCreated = $billingService->generateDueRenewalInvoices(7);
+
+        // 1b. Generate monthly usage invoices on the 1st of the month or when explicitly requested
+        $usageCreated = 0;
+        $usageMonthOption = $this->option('usage-month');
+        $forceUsage = (bool) $this->option('generate-usage');
+
+        if ($forceUsage || !empty($usageMonthOption) || $now->day === 1) {
+            if (!empty($usageMonthOption)) {
+                $usageTarget = Carbon::createFromFormat('Y-m', trim((string) $usageMonthOption))->startOfMonth();
+            } elseif ($now->day === 1 && !$forceUsage) {
+                $usageTarget = $now->copy()->subMonthNoOverflow()->startOfMonth();
+            } else {
+                $usageTarget = $now->copy()->startOfMonth();
+            }
+
+            $usageCreated = $billingService->generateAllMonthlyUsageInvoices($usageTarget);
+        }
 
         // 2. Move expired trials into past_due with default grace period
         $expiredTrials = TenantSubscription::withoutGlobalScopes()
@@ -84,7 +111,7 @@ class ProcessSubscriptionLifecycleCommand extends Command
             $suspended++;
         }
 
-        $this->info("Generated {$renewalsCreated} renewal invoice(s), transitioned {$toPastDue} trial(s) and {$activeToPastDue} expired active plan(s) to past_due, and suspended {$suspended} overdue tenant(s).");
+        $this->info("Synced {$snapshotsSynced} usage snapshot(s), generated {$renewalsCreated} renewal invoice(s) and {$usageCreated} monthly usage invoice(s), transitioned {$toPastDue} trial(s) and {$activeToPastDue} expired active plan(s) to past_due, and suspended {$suspended} overdue tenant(s).");
 
         return self::SUCCESS;
     }

@@ -8,6 +8,8 @@ use App\Modules\SuperAdmin\Models\SubscriptionPaymentSubmission;
 use App\Modules\SuperAdmin\Models\SubscriptionPlan;
 use App\Modules\SuperAdmin\Models\TenantSubscription;
 use App\Modules\SuperAdmin\Services\SubscriptionBillingService;
+use App\Modules\SuperAdmin\Services\UsageMeteringService;
+use Carbon\Carbon;
 use Livewire\Component;
 
 class TenantBillingConsole extends Component
@@ -16,6 +18,7 @@ class TenantBillingConsole extends Component
     public ?string $selectedPlanId = null;
     public bool $startTrial = false;
     public string $paymentMethod = '1bill';
+    public string $usageMonth = '';
 
     // Grace period inline form
     public ?string $graceSubId = null;
@@ -36,6 +39,7 @@ class TenantBillingConsole extends Component
 
     public function mount(): void
     {
+        $this->usageMonth = now()->format('Y-m');
         $this->selectedTenantId = Tenant::latest()->value('id');
         $this->selectedPlanId = SubscriptionPlan::where('is_active', true)
             ->orderBy('sort_order')
@@ -62,6 +66,24 @@ class TenantBillingConsole extends Component
             $inv = $billing->generateInvoice($sub);
 
             $this->successMessage = "Assigned '{$plan->name}' to {$tenant->name}. Invoice #{$inv->invoice_number} generated.";
+        } catch (\Throwable $e) {
+            $this->errorMessage = $e->getMessage();
+        }
+    }
+
+    public function runMonthlyUsageBilling(): void
+    {
+        $this->successMessage = null;
+        $this->errorMessage = null;
+
+        try {
+            $month = trim($this->usageMonth) !== '' ? trim($this->usageMonth) : now()->format('Y-m');
+            $monthDate = Carbon::createFromFormat('Y-m', $month)->startOfMonth();
+
+            $synced = app(UsageMeteringService::class)->syncAllActiveTenantSnapshots($monthDate);
+            $created = app(SubscriptionBillingService::class)->generateAllMonthlyUsageInvoices($monthDate);
+
+            $this->successMessage = "Synced {$synced} usage snapshot(s) and generated {$created} monthly usage invoice(s) for {$month}.";
         } catch (\Throwable $e) {
             $this->errorMessage = $e->getMessage();
         }

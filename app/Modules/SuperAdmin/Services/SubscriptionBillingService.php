@@ -12,6 +12,8 @@ use App\Modules\SuperAdmin\Models\SubscriptionPayment;
 use App\Modules\SuperAdmin\Models\SubscriptionPaymentSubmission;
 use App\Modules\SuperAdmin\Models\SubscriptionPlan;
 use App\Modules\SuperAdmin\Models\TenantSubscription;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use RuntimeException;
@@ -68,9 +70,12 @@ class SubscriptionBillingService
             PostgresTenantContext::set($subscription->tenant_id);
             $subscription->loadMissing('plan');
             $periodStart = $subscription->current_period_start->toDateString();
+            $isSplitBilling = $subscription->plan->isPerStudentRent();
+            $invoiceType = $isSplitBilling ? 'base_term' : 'subscription';
 
             $existing = SubscriptionInvoice::where('tenant_id', $subscription->tenant_id)
                 ->where('tenant_subscription_id', $subscription->id)
+                ->where('invoice_type', $invoiceType)
                 ->where('billing_period_start', $periodStart)
                 ->first();
 
@@ -85,33 +90,174 @@ class SubscriptionBillingService
 
             $base = (float) $subscription->plan->price_pkr;
             $perStudentRate = (float) $subscription->plan->per_student_rate_pkr;
-            if ($subscription->plan->isPerStudentRent()) {
-                $overage = round($studentCount * $perStudentRate * $subscription->plan->durationMonths(), 2);
+            $campusAddon = 0.00;
+            $extraCampuses = 0;
+            $usageBreakdown = null;
+
+            if ($isSplitBilling) {
+                // Method A Split Billing: base_term invoice charges ONLY the chosen term base fee.
+                // Active student progressive slabs & extra campus add-ons are billed monthly.
+                $overage = 0.00;
+                $usageBreakdown = [
+                    'mode' => 'base_term',
+                    'duration_months' => $subscription->plan->durationMonths(),
+                    'included_campuses' => (int) $subscription->plan->included_campuses,
+                    'extra_campus_rate_pkr' => (float) $subscription->plan->extra_campus_rate_pkr,
+                ];
             } else {
                 $includedStudents = $subscription->effectiveMaxStudents();
                 $overageStudents = max(0, $studentCount - $includedStudents);
                 $overage = round($overageStudents * $perStudentRate, 2);
             }
 
-            $total = max(0.00, round($base + $overage - $discountPkr, 2));
+            $total = max(0.00, round($base + $overage + $campusAddon - $discountPkr, 2));
             $invNumber = 'SAAS-' . now()->format('Ym') . '-' . strtoupper(substr(uniqid(), -6));
 
             return SubscriptionInvoice::create([
                 'tenant_id' => $subscription->tenant_id,
                 'tenant_subscription_id' => $subscription->id,
                 'invoice_number' => $invNumber,
+                'invoice_type' => $invoiceType,
                 'billing_period_start' => $periodStart,
                 'billing_period_end' => $subscription->current_period_end->toDateString(),
                 'base_amount_pkr' => $base,
                 'overage_amount_pkr' => $overage,
+                'campus_addon_amount_pkr' => $campusAddon,
                 'discount_amount_pkr' => $discountPkr,
                 'total_amount_pkr' => $total,
                 'active_student_count' => $studentCount,
+                'extra_campus_count' => $extraCampuses,
+                'usage_breakdown_json' => $usageBreakdown,
                 'due_date' => now()->addDays(7)->toDateString(),
                 'status' => $total <= 0 ? 'paid' : 'unpaid',
                 'paid_at' => $total <= 0 ? now() : null,
             ]);
         });
+    }
+
+    public function generateMonthlyUsageInvoice(
+        TenantSubscription $subscription,
+        ?CarbonInterface $forMonth = null,
+        float $discountPkr = 0.00
+    ): ?SubscriptionInvoice {
+        $subscription->loadMissing('plan');
+        if (!$subscription->plan || !$subscription->plan->isPerStudentRent()) {
+            return null;
+        }
+
+        if (!in_array($subscription->status, ['active', 'past_due'], true)) {
+            return null;
+        }
+
+        $monthDate = ($forMonth ? Carbon::instance($forMonth) : now())->startOfMonth();
+        $monthKey = $monthDate->format('Y-m');
+        $periodStart = $monthDate->toDateString();
+        $periodEnd = $monthDate->copy()->endOfMonth()->toDateString();
+
+        return DB::transaction(function () use ($subscription, $monthDate, $monthKey, $periodStart, $periodEnd, $discountPkr) {
+            PostgresTenantContext::set($subscription->tenant_id);
+
+            $existing = SubscriptionInvoice::where('tenant_id', $subscription->tenant_id)
+                ->where('tenant_subscription_id', $subscription->id)
+                ->where('invoice_type', 'monthly_usage')
+                ->whereDate('billing_period_start', $periodStart)
+                ->first();
+
+            if ($existing) {
+                return $existing;
+            }
+
+            $metering = app(UsageMeteringService::class);
+            $counts = $metering->resolveMonthlyBillableCounts($subscription->tenant_id, $monthKey);
+            $studentCalc = $metering->calculateProgressiveStudentRent(
+                $counts['billable_students'],
+                $subscription->plan->resolvedStudentSlabs(),
+                (float) $subscription->plan->per_student_rate_pkr
+            );
+            $campusCalc = $metering->calculateCampusAddon(
+                $counts['billable_campuses'],
+                (int) $subscription->plan->included_campuses,
+                (float) $subscription->plan->extra_campus_rate_pkr
+            );
+
+            $total = max(0.00, round($studentCalc['total_pkr'] + $campusCalc['total_pkr'] - $discountPkr, 2));
+            $invNumber = 'USG-' . $monthDate->format('Ym') . '-' . strtoupper(substr(uniqid(), -6));
+
+            $invoice = SubscriptionInvoice::create([
+                'tenant_id' => $subscription->tenant_id,
+                'tenant_subscription_id' => $subscription->id,
+                'invoice_number' => $invNumber,
+                'invoice_type' => 'monthly_usage',
+                'billing_period_start' => $periodStart,
+                'billing_period_end' => $periodEnd,
+                'base_amount_pkr' => 0.00,
+                'overage_amount_pkr' => $studentCalc['total_pkr'],
+                'campus_addon_amount_pkr' => $campusCalc['total_pkr'],
+                'discount_amount_pkr' => $discountPkr,
+                'total_amount_pkr' => $total,
+                'active_student_count' => $counts['billable_students'],
+                'extra_campus_count' => $campusCalc['extra_campuses'],
+                'usage_breakdown_json' => [
+                    'billing_month' => $monthKey,
+                    'counts' => $counts,
+                    'student_slabs' => $studentCalc,
+                    'campus_addon' => $campusCalc,
+                ],
+                'due_date' => now()->addDays(7)->toDateString(),
+                'status' => $total <= 0 ? 'paid' : 'unpaid',
+                'paid_at' => $total <= 0 ? now() : null,
+            ]);
+
+            PlatformAuditLog::create([
+                'tenant_id' => $subscription->tenant_id,
+                'action' => 'monthly_usage_invoice_generated',
+                'metadata' => [
+                    'invoice_number' => $invNumber,
+                    'billing_month' => $monthKey,
+                    'billable_students' => $counts['billable_students'],
+                    'extra_campuses' => $campusCalc['extra_campuses'],
+                    'total_pkr' => $total,
+                ],
+            ]);
+
+            return $invoice;
+        });
+    }
+
+    public function generateAllMonthlyUsageInvoices(?CarbonInterface $forMonth = null): int
+    {
+        $monthDate = ($forMonth ? Carbon::instance($forMonth) : now())->startOfMonth();
+        $periodStart = $monthDate->toDateString();
+
+        $subs = TenantSubscription::withoutGlobalScopes()
+            ->with('plan')
+            ->whereIn('status', ['active', 'past_due'])
+            ->get();
+
+        $createdCount = 0;
+        foreach ($subs as $sub) {
+            if (!$sub->plan || !$sub->plan->isPerStudentRent()) {
+                continue;
+            }
+
+            $alreadyExists = SubscriptionInvoice::withoutGlobalScopes()
+                ->where('tenant_id', $sub->tenant_id)
+                ->where('tenant_subscription_id', $sub->id)
+                ->where('invoice_type', 'monthly_usage')
+                ->whereDate('billing_period_start', $periodStart)
+                ->exists();
+
+            if ($alreadyExists) {
+                continue;
+            }
+
+            $invoice = $this->generateMonthlyUsageInvoice($sub, $monthDate);
+            if ($invoice) {
+                $createdCount++;
+            }
+        }
+
+        return $createdCount;
     }
 
     public function recordPayment(
@@ -401,12 +547,14 @@ class SubscriptionBillingService
                     $sub->custom_max_students = null;
                 }
 
-                if ($sub->plan && $sub->current_period_end->isPast()) {
-                    $sub->current_period_start = now()->toDateString();
-                    $sub->current_period_end = now()->addMonths($sub->plan->durationMonths())->toDateString();
-                } elseif ($invoice->billing_period_end->greaterThan($sub->current_period_end)) {
-                    $sub->current_period_start = $invoice->billing_period_start->toDateString();
-                    $sub->current_period_end = $invoice->billing_period_end->toDateString();
+                if ($invoice->invoice_type !== 'monthly_usage') {
+                    if ($sub->plan && $sub->current_period_end->isPast()) {
+                        $sub->current_period_start = now()->toDateString();
+                        $sub->current_period_end = now()->addMonths($sub->plan->durationMonths())->toDateString();
+                    } elseif ($invoice->billing_period_end->greaterThan($sub->current_period_end)) {
+                        $sub->current_period_start = $invoice->billing_period_start->toDateString();
+                        $sub->current_period_end = $invoice->billing_period_end->toDateString();
+                    }
                 }
 
                 $sub->save();
@@ -497,10 +645,13 @@ class SubscriptionBillingService
 
             $nextStart = $sub->current_period_end->copy()->toDateString();
             $nextEnd = $sub->current_period_end->copy()->addMonths($sub->plan->durationMonths())->toDateString();
+            $isSplitBilling = $sub->plan->isPerStudentRent();
+            $invoiceType = $isSplitBilling ? 'base_term' : 'subscription';
 
             $exists = SubscriptionInvoice::withoutGlobalScopes()
                 ->where('tenant_id', $sub->tenant_id)
                 ->where('tenant_subscription_id', $sub->id)
+                ->where('invoice_type', $invoiceType)
                 ->whereDate('billing_period_start', $nextStart)
                 ->exists();
 
@@ -508,7 +659,7 @@ class SubscriptionBillingService
                 continue;
             }
 
-            DB::transaction(function () use ($sub, $nextStart, $nextEnd, &$createdCount) {
+            DB::transaction(function () use ($sub, $nextStart, $nextEnd, $isSplitBilling, $invoiceType, &$createdCount) {
                 PostgresTenantContext::set($sub->tenant_id);
 
                 $studentCount = Student::withoutGlobalScopes()
@@ -518,11 +669,18 @@ class SubscriptionBillingService
 
                 $base = (float) $sub->plan->price_pkr;
                 $perStudentRate = (float) $sub->plan->per_student_rate_pkr;
-                if ($sub->plan->isPerStudentRent()) {
-                    $overage = round($studentCount * $perStudentRate * $sub->plan->durationMonths(), 2);
+                if ($isSplitBilling) {
+                    $overage = 0.00;
+                    $usageBreakdown = [
+                        'mode' => 'base_term',
+                        'duration_months' => $sub->plan->durationMonths(),
+                        'included_campuses' => (int) $sub->plan->included_campuses,
+                        'extra_campus_rate_pkr' => (float) $sub->plan->extra_campus_rate_pkr,
+                    ];
                 } else {
                     $overageStudents = max(0, $studentCount - $sub->effectiveMaxStudents());
                     $overage = round($overageStudents * $perStudentRate, 2);
+                    $usageBreakdown = null;
                 }
 
                 $total = max(0.00, round($base + $overage, 2));
@@ -532,13 +690,17 @@ class SubscriptionBillingService
                     'tenant_id' => $sub->tenant_id,
                     'tenant_subscription_id' => $sub->id,
                     'invoice_number' => $invNumber,
+                    'invoice_type' => $invoiceType,
                     'billing_period_start' => $nextStart,
                     'billing_period_end' => $nextEnd,
                     'base_amount_pkr' => $base,
                     'overage_amount_pkr' => $overage,
+                    'campus_addon_amount_pkr' => 0.00,
                     'discount_amount_pkr' => 0.00,
                     'total_amount_pkr' => $total,
                     'active_student_count' => $studentCount,
+                    'extra_campus_count' => 0,
+                    'usage_breakdown_json' => $usageBreakdown,
                     'due_date' => $nextStart,
                     'status' => $total <= 0 ? 'paid' : 'unpaid',
                     'paid_at' => $total <= 0 ? now() : null,
