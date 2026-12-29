@@ -20,19 +20,25 @@
 
     <!-- Styles & Scripts -->
     <style>
+        html {
+            scroll-behavior: smooth;
+        }
         :root {
             --brand-primary: {{ $brandPrimary }};
         }
         [dir="rtl"] {
             font-family: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', 'Segoe UI', Tahoma, sans-serif;
             letter-spacing: 0;
-            line-height: 2.1;
+            line-height: 2.25;
+        }
+        [dir="rtl"] p {
+            line-height: 2.3 !important;
         }
         [dir="rtl"] h1,
         [dir="rtl"] h2,
         [dir="rtl"] h3 {
-            line-height: 2.25 !important;
-            padding-bottom: 0.25rem;
+            line-height: 2.35 !important;
+            padding-bottom: 0.35rem;
         }
         [dir="rtl"] th {
             line-height: 2.15 !important;
@@ -90,6 +96,47 @@
             background-color: rgba(16, 185, 129, 0.16) !important;
             border-color: rgba(52, 211, 153, 0.4) !important;
         }
+        [data-theme="dark"] .bg-purple-50,
+        [data-theme="dark"] .bg-purple-100 {
+            background-color: rgba(168, 85, 247, 0.16) !important;
+            border-color: rgba(192, 132, 252, 0.35) !important;
+            color: #d8b4fe !important;
+        }
+        [data-theme="dark"] .bg-sky-50,
+        [data-theme="dark"] .bg-sky-100 {
+            background-color: rgba(14, 165, 233, 0.16) !important;
+            border-color: rgba(56, 189, 248, 0.35) !important;
+            color: #7dd3fc !important;
+        }
+        [data-theme="dark"] .bg-rose-50,
+        [data-theme="dark"] .bg-rose-100 {
+            background-color: rgba(244, 63, 94, 0.16) !important;
+            border-color: rgba(251, 113, 133, 0.35) !important;
+            color: #fda4af !important;
+        }
+        [data-theme="dark"] .text-purple-600,
+        [data-theme="dark"] .text-purple-700 {
+            color: #d8b4fe !important;
+        }
+        [data-theme="dark"] .text-sky-600,
+        [data-theme="dark"] .text-sky-700 {
+            color: #7dd3fc !important;
+        }
+        [data-theme="dark"] .text-rose-600,
+        [data-theme="dark"] .text-rose-700 {
+            color: #fda4af !important;
+        }
+        [data-theme="dark"] details summary:hover {
+            background-color: #334155 !important;
+        }
+        [data-theme="dark"] a.cta-primary-white {
+            background-color: #ffffff !important;
+            color: #4338ca !important;
+            border-color: #ffffff !important;
+        }
+        [data-theme="dark"] a.cta-primary-white:hover {
+            background-color: #eef2ff !important;
+        }
         [data-theme="dark"] .text-amber-800,
         [data-theme="dark"] .text-amber-900 {
             color: #fde68a !important;
@@ -141,6 +188,15 @@
         [data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
             border-color: #334155 !important;
         }
+        [data-theme="dark"] .border-t-indigo-600 {
+            border-top-color: #6366f1 !important;
+        }
+        [data-theme="dark"] .border-t-purple-600 {
+            border-top-color: #a855f7 !important;
+        }
+        [data-theme="dark"] .border-t-emerald-600 {
+            border-top-color: #10b981 !important;
+        }
         [data-theme="dark"] input,
         [data-theme="dark"] select,
         [data-theme="dark"] textarea {
@@ -157,7 +213,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
-<body class="h-full text-slate-800 antialiased flex flex-col justify-between overflow-x-hidden">
+<body class="min-h-full text-slate-800 antialiased flex flex-col justify-between overflow-x-clip">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:start-2 focus:z-50 focus:px-4 focus:py-2 focus:bg-indigo-600 focus:text-white focus:rounded-lg focus:text-xs focus:font-bold">
         Skip to main content
     </a>
@@ -197,6 +253,15 @@
                     </span>
                 @endif
             </div>
+
+            @if(!auth()->check() && !isset($tenant) && request()->routeIs('home'))
+                <nav aria-label="Landing sections" class="hidden lg:flex items-center gap-6 text-xs font-semibold text-slate-600">
+                    <a href="#features" class="hover:text-indigo-600 transition">{{ __('sms.landing.platform.nav_features') }}</a>
+                    <a href="#workflows" class="hover:text-indigo-600 transition">{{ __('sms.landing.platform.nav_workflows') }}</a>
+                    <a href="#pricing" class="hover:text-indigo-600 transition">{{ __('sms.landing.platform.nav_pricing') }}</a>
+                    <a href="#faq" class="hover:text-indigo-600 transition">{{ __('sms.landing.platform.nav_faq') }}</a>
+                </nav>
+            @endif
 
             <!-- Search, Language & Profile Controls -->
             <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
