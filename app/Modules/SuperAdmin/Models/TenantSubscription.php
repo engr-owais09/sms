@@ -48,6 +48,20 @@ class TenantSubscription extends Model
         return $this->belongsTo(SubscriptionPlan::class, 'subscription_plan_id');
     }
 
+    public function hasUnlimitedBranches(): bool
+    {
+        return $this->status !== 'trial'
+            && $this->custom_max_branches === null
+            && (bool) $this->plan?->unlimited_campuses;
+    }
+
+    public function hasUnlimitedStudents(): bool
+    {
+        return $this->status !== 'trial'
+            && $this->custom_max_students === null
+            && (bool) $this->plan?->unlimited_students;
+    }
+
     public function effectiveMaxBranches(): int
     {
         return $this->custom_max_branches ?? $this->plan->max_branches;

@@ -5,7 +5,12 @@
             <p class="text-sm text-slate-500 mt-1">{{ __('sms.branches.subtitle') }}</p>
         </div>
 
-        @if($maxBranches !== null)
+        @if(!empty($unlimitedBranches))
+            <div class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg text-xs font-bold border bg-indigo-50 border-indigo-200 text-indigo-800">
+                <x-icon name="building-office" class="w-4 h-4 shrink-0" />
+                <span dir="ltr">{{ $usedBranches }} / ∞ {{ __('sms.super_admin.unlimited_label') }}</span>
+            </div>
+        @elseif($maxBranches !== null)
             @php
                 $atLimit = $usedBranches >= $maxBranches;
             @endphp

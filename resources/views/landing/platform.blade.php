@@ -157,9 +157,19 @@
                             <h3 class="text-base sm:text-lg font-bold text-slate-900">{{ __('sms.landing.platform.estimator_title') }}</h3>
                             <p class="text-xs text-slate-500 mt-0.5">{{ __('sms.landing.platform.estimator_subtitle') }}</p>
                         </div>
-                        <div class="flex items-center gap-3 bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-2.5 shrink-0">
-                            <span class="text-xs font-semibold text-indigo-800">{{ __('sms.landing.platform.active_students') }}:</span>
-                            <span id="student-count-value" dir="ltr" class="text-lg font-extrabold text-indigo-700 font-mono">150</span>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <div class="flex items-center gap-2 bg-indigo-50 border border-indigo-100 rounded-xl px-3.5 py-2">
+                                <span class="text-xs font-semibold text-indigo-800">{{ __('sms.landing.platform.active_students') }}:</span>
+                                <span id="student-count-value" dir="ltr" class="text-base font-extrabold text-indigo-700 font-mono">150</span>
+                            </div>
+                            <label for="campus-count-select" class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700">
+                                <span>{{ __('sms.landing.platform.active_campuses') }}:</span>
+                                <select id="campus-count-select" dir="ltr" class="bg-transparent font-mono font-bold text-slate-900 focus:outline-none">
+                                    @for($c = 1; $c <= 10; $c++)
+                                        <option value="{{ $c }}">{{ $c }}</option>
+                                    @endfor
+                                </select>
+                            </label>
                         </div>
                     </div>
 
@@ -168,31 +178,46 @@
                             type="range"
                             id="student-count-slider"
                             min="25"
-                            max="1000"
+                            max="1500"
                             step="25"
                             value="150"
                             class="w-full accent-indigo-600 cursor-pointer"
                             aria-label="{{ __('sms.landing.platform.active_students') }}"
                         >
-                        <div class="flex justify-between text-[11px] font-mono text-slate-400 mt-1">
-                            <span>25</span>
-                            <span>250</span>
-                            <span>500</span>
-                            <span>750</span>
-                            <span>1,000</span>
+                        <div class="relative h-4 text-[11px] font-mono text-slate-400 mt-1 select-none">
+                            <span class="absolute left-0">25</span>
+                            <span class="absolute -translate-x-1/2" style="left: 11.86%;">200</span>
+                            <span class="absolute -translate-x-1/2" style="left: 32.2%;">500</span>
+                            <span class="absolute -translate-x-1/2" style="left: 66.1%;">1,000</span>
+                            <span class="absolute right-0">1,500</span>
                         </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2 text-[11px] bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+                        <span class="font-bold text-slate-700">{{ __('sms.landing.platform.slabs_strip_label') }}:</span>
+                        <span dir="ltr" class="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono text-slate-700">{{ __('sms.landing.platform.slab_1') }}</span>
+                        <span dir="ltr" class="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono text-slate-700">{{ __('sms.landing.platform.slab_2') }}</span>
+                        <span dir="ltr" class="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono text-slate-700">{{ __('sms.landing.platform.slab_3') }}</span>
+                        <span dir="ltr" class="px-2 py-0.5 rounded bg-emerald-50 border border-emerald-200 font-mono font-bold text-emerald-800">{{ __('sms.landing.platform.slab_4') }}</span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                         @foreach($estimatorPlans as $ep)
                             @php
                                 $effBase = $ep->effectiveMonthlyBasePkr();
-                                $rate = (float) $ep->per_student_rate_pkr;
+                                $rate = (float) $ep->startingStudentRatePkr();
+                                $slabs = $ep->resolvedStudentSlabs();
+                                $includedCampuses = (int) $ep->included_campuses;
+                                $extraCampusRate = (float) $ep->extra_campus_rate_pkr;
+                                $initialCalc = app(\App\Modules\SuperAdmin\Services\UsageMeteringService::class)->calculateProgressiveStudentRent(150, $slabs, $rate);
                             @endphp
                             <div
                                 class="estimator-card rounded-xl border p-4 space-y-1.5 {{ $ep->promo_price_pkr !== null ? 'border-amber-300 bg-amber-50/40' : ($ep->is_featured ? 'border-indigo-300 bg-indigo-50/40' : 'border-slate-200 bg-slate-50') }}"
                                 data-monthly-base="{{ $effBase }}"
                                 data-student-rate="{{ $rate }}"
+                                data-slabs='@json($slabs)'
+                                data-included-campuses="{{ $includedCampuses }}"
+                                data-extra-campus-rate="{{ $extraCampusRate }}"
                                 data-duration-months="{{ $ep->durationMonths() }}"
                             >
                                 <div class="flex items-center justify-between gap-2">
@@ -202,7 +227,7 @@
                                     @endif
                                 </div>
                                 <div class="text-xl font-extrabold text-slate-900 font-mono" dir="ltr">
-                                    PKR <span class="est-total">{{ number_format($effBase + (150 * $rate)) }}</span>
+                                    PKR <span class="est-total">{{ number_format($effBase + $initialCalc['total_pkr']) }}</span>
                                     <span class="text-[10px] font-normal text-slate-500">/mo</span>
                                 </div>
                                 <div class="text-[11px] text-slate-600 flex justify-between gap-2">
@@ -211,7 +236,11 @@
                                 </div>
                                 <div class="text-[11px] text-slate-600 flex justify-between gap-2">
                                     <span>{{ __('sms.landing.platform.student_rent') }}:</span>
-                                    <span dir="ltr" class="font-mono font-semibold">PKR <span class="est-rent">{{ number_format(150 * $rate) }}</span></span>
+                                    <span dir="ltr" class="font-mono font-semibold">PKR <span class="est-rent">{{ number_format($initialCalc['total_pkr']) }}</span></span>
+                                </div>
+                                <div class="text-[11px] text-slate-600 flex justify-between gap-2">
+                                    <span>{{ __('sms.landing.platform.campus_addon') }}:</span>
+                                    <span dir="ltr" class="font-mono font-semibold">PKR <span class="est-campus">0</span></span>
                                 </div>
                             </div>
                         @endforeach
@@ -219,7 +248,7 @@
                 </div>
             @endif
 
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 {{ $plans->count() === 4 ? 'xl:grid-cols-4' : 'lg:grid-cols-3' }} gap-5">
                 @foreach($plans as $plan)
                     @php
                         $months = $plan->durationMonths();
@@ -261,7 +290,7 @@
                                 <div>
                                     <div class="flex items-baseline gap-1" dir="ltr">
                                         <span class="text-3xl font-extrabold text-slate-900 font-mono">PKR {{ number_format((float) $plan->price_pkr) }}</span>
-                                        <span class="text-xs text-slate-500">{{ $cycleSuffix }}</span>
+                                        <bdi class="text-xs text-slate-500">{{ $cycleSuffix }}</bdi>
                                     </div>
                                     @if($months > 1)
                                         <div class="text-xs font-semibold text-emerald-700 mt-0.5">
@@ -271,7 +300,11 @@
                                 </div>
                             @endif
 
-                            @if($plan->isPerStudentRent() && (float) $plan->per_student_rate_pkr > 0)
+                            @if($plan->isPerStudentRent() && $plan->hasProgressiveSlabs())
+                                <div class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
+                                    {{ __('sms.landing.platform.progressive_range_badge', ['start' => number_format($plan->startingStudentRatePkr()), 'low' => number_format($plan->lowestStudentRatePkr())]) }}
+                                </div>
+                            @elseif($plan->isPerStudentRent() && (float) $plan->per_student_rate_pkr > 0)
                                 <div class="inline-flex items-center px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
                                     {{ __('sms.landing.platform.per_student_month', ['rate' => number_format((float) $plan->per_student_rate_pkr)]) }}
                                 </div>
@@ -285,9 +318,23 @@
                                 @foreach($perks as $perk)
                                     <li>✓ {{ $perk }}</li>
                                 @endforeach
-                                <li>✓ {{ __('sms.landing.platform.up_to_branches', ['count' => number_format((int) $plan->max_branches)]) }}</li>
-                                <li>✓ {{ __('sms.landing.platform.up_to_students', ['count' => number_format((int) $plan->max_students)]) }}</li>
-                                <li>✓ {{ __('sms.landing.platform.up_to_staff', ['count' => number_format((int) $plan->max_staff)]) }}</li>
+                                @if($plan->unlimited_campuses)
+                                    <li>
+                                        ✓ {{ (float) $plan->extra_campus_rate_pkr > 0
+                                            ? __('sms.landing.platform.unlimited_campuses_addon', ['included' => (int) $plan->included_campuses, 'rate' => number_format((float) $plan->extra_campus_rate_pkr)])
+                                            : __('sms.landing.platform.unlimited_campuses_free') }}
+                                    </li>
+                                @else
+                                    <li>✓ {{ __('sms.landing.platform.up_to_branches', ['count' => number_format((int) $plan->max_branches)]) }}</li>
+                                @endif
+                                @if($plan->unlimited_students)
+                                    <li>✓ {{ __('sms.landing.platform.unlimited_students') }}</li>
+                                @else
+                                    <li>✓ {{ __('sms.landing.platform.up_to_students', ['count' => number_format((int) $plan->max_students)]) }}</li>
+                                @endif
+                                @if(!$plan->unlimited_students)
+                                    <li>✓ {{ __('sms.landing.platform.up_to_staff', ['count' => number_format((int) $plan->max_staff)]) }}</li>
+                                @endif
                             </ul>
                         </div>
 
@@ -344,25 +391,56 @@
                 });
 
                 const slider = document.getElementById('student-count-slider');
+                const campusSelect = document.getElementById('campus-count-select');
                 const countDisplay = document.getElementById('student-count-value');
                 const estimatorCards = document.querySelectorAll('.estimator-card');
                 if (slider && countDisplay) {
                     const fmt = new Intl.NumberFormat('en-US');
+                    function calcProgressive(students, slabs, fallbackRate) {
+                        if (!Array.isArray(slabs) || slabs.length === 0) {
+                            return Math.round(students * fallbackRate);
+                        }
+                        let total = 0;
+                        for (const slab of slabs) {
+                            const from = parseInt(slab.from, 10) || 1;
+                            const to = slab.to === null || slab.to === undefined ? students : parseInt(slab.to, 10);
+                            const rate = parseFloat(slab.rate_pkr) || 0;
+                            if (students < from) continue;
+                            const upper = Math.min(students, to);
+                            const qty = Math.max(0, upper - from + 1);
+                            total += qty * rate;
+                        }
+                        return Math.round(total);
+                    }
                     function recalc() {
                         const students = parseInt(slider.value, 10) || 0;
+                        const campuses = campusSelect ? (parseInt(campusSelect.value, 10) || 1) : 1;
                         countDisplay.textContent = fmt.format(students);
                         estimatorCards.forEach(function (card) {
                             const base = parseFloat(card.getAttribute('data-monthly-base')) || 0;
-                            const rate = parseFloat(card.getAttribute('data-student-rate')) || 0;
-                            const rent = Math.round(students * rate);
-                            const total = Math.round(base + rent);
+                            const fallbackRate = parseFloat(card.getAttribute('data-student-rate')) || 0;
+                            const includedCampuses = parseInt(card.getAttribute('data-included-campuses'), 10) || 1;
+                            const extraCampusRate = parseFloat(card.getAttribute('data-extra-campus-rate')) || 0;
+                            let slabs = [];
+                            try {
+                                slabs = JSON.parse(card.getAttribute('data-slabs') || '[]');
+                            } catch (e) {
+                                slabs = [];
+                            }
+                            const rent = calcProgressive(students, slabs, fallbackRate);
+                            const extraCampuses = Math.max(0, campuses - includedCampuses);
+                            const campusFee = Math.round(extraCampuses * extraCampusRate);
+                            const total = Math.round(base + rent + campusFee);
                             const rentEl = card.querySelector('.est-rent');
+                            const campusEl = card.querySelector('.est-campus');
                             const totalEl = card.querySelector('.est-total');
                             if (rentEl) rentEl.textContent = fmt.format(rent);
+                            if (campusEl) campusEl.textContent = fmt.format(campusFee);
                             if (totalEl) totalEl.textContent = fmt.format(total);
                         });
                     }
                     slider.addEventListener('input', recalc);
+                    if (campusSelect) campusSelect.addEventListener('change', recalc);
                     recalc();
                 }
             });

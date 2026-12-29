@@ -46,6 +46,20 @@ class Student extends Model
         'emergency_contact' => 'array',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(function (Student $student) {
+            if (!$student->tenant_id || $student->status !== 'active') {
+                return;
+            }
+
+            if ($student->wasRecentlyCreated || $student->wasChanged('status') || $student->wasChanged('deleted_at')) {
+                app(\App\Modules\SuperAdmin\Services\UsageMeteringService::class)
+                    ->recordSnapshot($student->tenant_id);
+            }
+        });
+    }
+
     public function branch(): BelongsTo
     {
         return $this->belongsTo(Branch::class, 'branch_id');

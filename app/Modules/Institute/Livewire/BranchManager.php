@@ -228,13 +228,15 @@ class BranchManager extends Component
 
         $activeSub = $tenant ? app(QuotaEnforcementService::class)->getActiveSubscription($tenant) : null;
         $usedBranches = $branches->count();
-        $maxBranches = $activeSub?->effectiveMaxBranches();
+        $unlimitedBranches = (bool) $activeSub?->hasUnlimitedBranches();
+        $maxBranches = $unlimitedBranches ? null : $activeSub?->effectiveMaxBranches();
 
         return view('livewire.institute.branch-manager', [
             'tenant' => $tenant,
             'branches' => $branches,
             'usedBranches' => $usedBranches,
             'maxBranches' => $maxBranches,
+            'unlimitedBranches' => $unlimitedBranches,
         ]);
     }
 }
