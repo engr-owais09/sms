@@ -185,7 +185,7 @@ php artisan test tests/Feature/PdfAndFeeStructureRegressionTest.php
 ./vendor/bin/pint --test
 ```
 
-- **Current Baseline:** **223 tests passed, 0 failed, 1,821 assertions**.
+- **Current Baseline:** **225 tests passed, 0 failed, 1,846 assertions**.
 - **PostgreSQL Testing Requirements:**
   - Always check PostgreSQL `CHECK` constraints in migrations before inventing fixture values (e.g., `grading_scales.scale_type IN ('percentage', 'gpa')`, `exam_marks.status IN ('draft', 'submitted', 'verified')`).
   - Always test cross-tenant isolation (`404`/`403`) with **two** provisioned tenants wherever tenant-owned IDs appear in routes or Livewire actions.

@@ -5,6 +5,7 @@ use App\Core\Printing\PdfReportService;
 use App\Core\Tenancy\TenantContext;
 use App\Http\Controllers\Auth\AccountSecurityController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\TwoFactorChallengeController;
 use App\Http\Controllers\HealthController;
 use App\Modules\Finance\Controllers\PaymentWebhookController;
@@ -54,6 +55,10 @@ Route::get('/', function () {
 // Authentication Routes
 Route::get('/login', [LoginController::class, 'showLoginForm'])->middleware('guest')->name('login');
 Route::post('/login', [LoginController::class, 'login'])->middleware(['guest', 'throttle:30,1'])->name('login.post');
+Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])->middleware('guest')->name('password.request');
+Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->middleware(['guest', 'throttle:5,1'])->name('password.email');
+Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->middleware('guest')->name('password.reset');
+Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])->middleware(['guest', 'throttle:10,1'])->name('password.update');
 Route::get('/two-factor-challenge', [TwoFactorChallengeController::class, 'create'])->middleware('guest')->name('two-factor.login');
 Route::post('/two-factor-challenge', [TwoFactorChallengeController::class, 'store'])->middleware(['guest', 'throttle:15,1'])->name('two-factor.login.store');
 Route::post('/logout', [LoginController::class, 'logout'])->middleware('auth')->name('logout');

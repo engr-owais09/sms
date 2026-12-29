@@ -35,4 +35,12 @@ return [
         ],
     ],
 
+    'messaging' => [
+        'driver' => env('MESSAGING_DRIVER', 'sandbox'), // 'sandbox' | 'http_webhook'
+        'webhook_url' => env('MESSAGING_WEBHOOK_URL'),
+        'webhook_token' => env('MESSAGING_WEBHOOK_TOKEN'),
+        'whatsapp_from' => env('MESSAGING_WHATSAPP_FROM'),
+        'sms_sender_id' => env('MESSAGING_SMS_SENDER_ID', 'EduCore'),
+    ],
+
 ];

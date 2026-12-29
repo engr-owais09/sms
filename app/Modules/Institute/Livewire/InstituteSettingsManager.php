@@ -3,6 +3,8 @@
 namespace App\Modules\Institute\Livewire;
 
 use App\Core\Audit\Services\TenantAuditService;
+use App\Core\Notifications\Models\NotificationDelivery;
+use App\Core\Notifications\Services\MessagingGatewayService;
 use App\Core\Tenancy\TenantContext;
 use App\Models\User;
 use App\Modules\Institute\Models\Tenant;
@@ -28,6 +30,9 @@ class InstituteSettingsManager extends Component
 
     public ?string $currentLogoPath = null;
     public $logoFile = null;
+
+    public string $testChannel = 'whatsapp';
+    public string $testRecipient = '';
 
     public ?string $successMessage = null;
     public ?string $errorMessage = null;
@@ -158,10 +163,48 @@ class InstituteSettingsManager extends Component
         $this->successMessage = __('sms.institute_settings.msg_logo_removed');
     }
 
+    public function sendTestAlert(): void
+    {
+        $this->authorizeActor();
+        $this->successMessage = null;
+        $this->errorMessage = null;
+
+        $tenant = app(TenantContext::class)->getTenant();
+        if (!$tenant) {
+            return;
+        }
+
+        $this->validate([
+            'testChannel' => ['required', 'in:whatsapp,sms'],
+            'testRecipient' => ['required', 'string', 'min:7', 'max:30'],
+        ]);
+
+        $delivery = app(MessagingGatewayService::class)->send(
+            $tenant->id,
+            $this->testChannel,
+            trim($this->testRecipient),
+            "Test alert from {$tenant->name} via EduCore (" . strtoupper($this->testChannel) . ').',
+            $tenant->default_locale ?? 'en'
+        );
+
+        if ($delivery->status === 'sent') {
+            $this->testRecipient = '';
+            $this->successMessage = __('sms.institute_settings.msg_test_sent', ['channel' => strtoupper($delivery->channel)]);
+        } else {
+            $this->errorMessage = __('sms.institute_settings.msg_test_failed', ['status' => $delivery->status]);
+        }
+    }
+
     public function render()
     {
+        $tenant = app(TenantContext::class)->getTenant();
+
         return view('livewire.institute.institute-settings-manager', [
-            'tenant' => app(TenantContext::class)->getTenant(),
+            'tenant' => $tenant,
+            'messagingDriver' => config('services.messaging.driver', 'sandbox'),
+            'recentDeliveries' => $tenant
+                ? NotificationDelivery::where('tenant_id', $tenant->id)->latest()->limit(10)->get()
+                : collect(),
         ]);
     }
 }

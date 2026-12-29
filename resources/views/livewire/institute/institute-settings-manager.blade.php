@@ -109,4 +109,66 @@
             </div>
         </div>
     </form>
+
+    <!-- WhatsApp / SMS Messaging Test & Recent Delivery Logs -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">{{ __('sms.institute_settings.messaging_heading') }}</h2>
+                <p class="text-xs text-slate-500 mt-0.5">{{ __('sms.institute_settings.messaging_subtitle') }}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase {{ $messagingDriver === 'http_webhook' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900' }}">
+                {{ $messagingDriver === 'http_webhook' ? 'Live Webhook' : 'Sandbox Mode' }}
+            </span>
+        </div>
+
+        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row gap-3 items-end">
+            <div class="sm:w-40 w-full">
+                <label for="test_msg_channel" class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.institute_settings.label_channel') }}</label>
+                <select id="test_msg_channel" wire:model="testChannel" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+                    <option value="whatsapp">WhatsApp</option>
+                    <option value="sms">SMS</option>
+                </select>
+            </div>
+            <div class="flex-1 w-full">
+                <label for="test_msg_recipient" class="block text-xs font-semibold text-slate-600 uppercase mb-1">{{ __('sms.institute_settings.label_recipient') }}</label>
+                <input id="test_msg_recipient" type="text" wire:model="testRecipient" dir="ltr" placeholder="+923001234567" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono">
+                @error('testRecipient') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
+            </div>
+            <button type="button" wire:click="sendTestAlert" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shrink-0">
+                {{ __('sms.institute_settings.btn_send_test') }}
+            </button>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-start text-xs text-slate-600">
+                <thead class="bg-slate-50 uppercase font-semibold text-slate-500 border-b border-slate-200">
+                    <tr>
+                        <th class="py-2.5 px-4 text-start">Channel</th>
+                        <th class="py-2.5 px-4 text-start">Recipient</th>
+                        <th class="py-2.5 px-4 text-start">Message</th>
+                        <th class="py-2.5 px-4 text-center">{{ __('sms.common.status') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                    @forelse($recentDeliveries ?? [] as $d)
+                        <tr>
+                            <td class="py-2.5 px-4 uppercase font-semibold">{{ $d->channel }}</td>
+                            <td class="py-2.5 px-4 font-mono" dir="ltr">{{ $d->recipient }}</td>
+                            <td class="py-2.5 px-4 max-w-md truncate">{{ $d->message }}</td>
+                            <td class="py-2.5 px-4 text-center">
+                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $d->status === 'sent' ? 'bg-emerald-100 text-emerald-800' : ($d->status === 'failed' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800') }}">
+                                    {{ str_replace('_', ' ', $d->status) }}
+                                </span>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="py-6 text-center text-slate-400">{{ __('sms.institute_settings.no_deliveries') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
 </div>
