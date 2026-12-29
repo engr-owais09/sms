@@ -9,6 +9,7 @@ use App\Modules\Student\Models\Student;
 use App\Modules\SuperAdmin\Models\PlatformAuditLog;
 use App\Modules\SuperAdmin\Models\SubscriptionInvoice;
 use App\Modules\SuperAdmin\Models\SubscriptionPayment;
+use App\Modules\SuperAdmin\Models\SubscriptionPaymentSubmission;
 use App\Modules\SuperAdmin\Models\SubscriptionPlan;
 use App\Modules\SuperAdmin\Models\TenantSubscription;
 use Illuminate\Support\Facades\DB;
@@ -204,5 +205,349 @@ class SubscriptionBillingService
         }
 
         return $suspendedCount;
+    }
+
+    public function grantGracePeriod(
+        TenantSubscription $subscription,
+        int $extraDays,
+        string $reason,
+        ?User $actor = null
+    ): TenantSubscription {
+        if ($extraDays < 1 || $extraDays > 90) {
+            throw new InvalidArgumentException('Grace period must be between 1 and 90 days.');
+        }
+
+        $trimmedReason = trim($reason);
+        if ($trimmedReason === '') {
+            throw new InvalidArgumentException('A reason is required to grant a grace period.');
+        }
+
+        return DB::transaction(function () use ($subscription, $extraDays, $trimmedReason, $actor) {
+            PostgresTenantContext::set($subscription->tenant_id);
+            $locked = TenantSubscription::with('tenant')->where('id', $subscription->id)->lockForUpdate()->firstOrFail();
+
+            $baseDate = ($locked->grace_until && $locked->grace_until->isFuture())
+                ? $locked->grace_until->copy()
+                : now();
+
+            $locked->grace_until = $baseDate->addDays($extraDays);
+            $locked->grace_reason = $trimmedReason;
+
+            if ($locked->status === 'suspended') {
+                $locked->status = 'past_due';
+            }
+            $locked->save();
+
+            if ($locked->tenant && $locked->tenant->status === 'suspended') {
+                $locked->tenant->update(['status' => 'active']);
+            }
+
+            PlatformAuditLog::create([
+                'actor_user_id' => $actor?->id,
+                'tenant_id' => $locked->tenant_id,
+                'action' => 'grace_period_granted',
+                'metadata' => [
+                    'extra_days' => $extraDays,
+                    'grace_until' => $locked->grace_until->toIso8601String(),
+                    'reason' => $trimmedReason,
+                ],
+            ]);
+
+            return $locked->fresh(['tenant', 'plan']);
+        });
+    }
+
+    public function updateCustomQuotas(
+        TenantSubscription $subscription,
+        ?int $maxBranches,
+        ?int $maxStudents,
+        ?User $actor = null
+    ): TenantSubscription {
+        if ($maxBranches !== null && $maxBranches < 1) {
+            throw new InvalidArgumentException('Custom branch limit must be at least 1.');
+        }
+        if ($maxStudents !== null && $maxStudents < 1) {
+            throw new InvalidArgumentException('Custom student limit must be at least 1.');
+        }
+
+        return DB::transaction(function () use ($subscription, $maxBranches, $maxStudents, $actor) {
+            PostgresTenantContext::set($subscription->tenant_id);
+            $locked = TenantSubscription::where('id', $subscription->id)->lockForUpdate()->firstOrFail();
+
+            $locked->update([
+                'custom_max_branches' => $maxBranches,
+                'custom_max_students' => $maxStudents,
+            ]);
+
+            PlatformAuditLog::create([
+                'actor_user_id' => $actor?->id,
+                'tenant_id' => $locked->tenant_id,
+                'action' => 'quotas_updated',
+                'metadata' => [
+                    'custom_max_branches' => $maxBranches,
+                    'custom_max_students' => $maxStudents,
+                ],
+            ]);
+
+            return $locked->fresh(['tenant', 'plan']);
+        });
+    }
+
+    public function submitPaymentProof(
+        Tenant $tenant,
+        SubscriptionInvoice $invoice,
+        string $method,
+        string $reference,
+        float $amountPkr,
+        ?string $proofPath = null,
+        ?string $notes = null,
+        ?User $actor = null
+    ): SubscriptionPaymentSubmission {
+        if ($invoice->tenant_id !== $tenant->id) {
+            throw new InvalidArgumentException('Invoice does not belong to this institute.');
+        }
+
+        if ($invoice->status !== 'unpaid') {
+            throw new RuntimeException("Invoice #{$invoice->invoice_number} is already {$invoice->status}.");
+        }
+
+        if (!in_array($method, ['bank_transfer', '1bill', 'jazzcash', 'easypaisa', 'card'], true)) {
+            throw new InvalidArgumentException('Invalid payment method.');
+        }
+
+        if ($amountPkr <= 0) {
+            throw new InvalidArgumentException('Payment amount must be greater than zero.');
+        }
+
+        $trimmedRef = trim($reference);
+        if (strlen($trimmedRef) < 4) {
+            throw new InvalidArgumentException('Transaction reference must be at least 4 characters.');
+        }
+
+        return DB::transaction(function () use ($tenant, $invoice, $method, $trimmedRef, $amountPkr, $proofPath, $notes, $actor) {
+            PostgresTenantContext::set($tenant->id);
+
+            $duplicate = SubscriptionPaymentSubmission::where('tenant_id', $tenant->id)
+                ->where('subscription_invoice_id', $invoice->id)
+                ->where('transaction_reference', $trimmedRef)
+                ->where('status', 'pending')
+                ->exists();
+
+            if ($duplicate) {
+                throw new RuntimeException("A pending verification already exists for reference '{$trimmedRef}'.");
+            }
+
+            $submission = SubscriptionPaymentSubmission::create([
+                'tenant_id' => $tenant->id,
+                'subscription_invoice_id' => $invoice->id,
+                'submitted_by_user_id' => $actor?->id,
+                'payment_method' => $method,
+                'transaction_reference' => $trimmedRef,
+                'amount_pkr' => $amountPkr,
+                'proof_path' => $proofPath,
+                'notes' => $notes !== null && trim($notes) !== '' ? trim($notes) : null,
+                'status' => 'pending',
+            ]);
+
+            PlatformAuditLog::create([
+                'actor_user_id' => $actor?->id,
+                'tenant_id' => $tenant->id,
+                'action' => 'payment_proof_submitted',
+                'metadata' => [
+                    'invoice_number' => $invoice->invoice_number,
+                    'method' => $method,
+                    'reference' => $trimmedRef,
+                    'amount_pkr' => $amountPkr,
+                ],
+            ]);
+
+            return $submission;
+        });
+    }
+
+    public function approvePaymentSubmission(
+        SubscriptionPaymentSubmission $submission,
+        User $reviewer
+    ): SubscriptionPayment {
+        return DB::transaction(function () use ($submission, $reviewer) {
+            PostgresTenantContext::set($submission->tenant_id);
+            $locked = SubscriptionPaymentSubmission::where('id', $submission->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== 'pending') {
+                throw new RuntimeException("Payment submission is already {$locked->status}.");
+            }
+
+            $invoice = SubscriptionInvoice::where('tenant_id', $locked->tenant_id)
+                ->findOrFail($locked->subscription_invoice_id);
+
+            $payment = $this->recordPayment(
+                $invoice,
+                $locked->payment_method,
+                (float) $locked->amount_pkr,
+                $locked->transaction_reference,
+                $reviewer
+            );
+
+            $sub = TenantSubscription::with('plan')->find($invoice->tenant_subscription_id);
+            if ($sub) {
+                $wasTrialOrPending = in_array($sub->status, ['trial', 'pending_verification'], true);
+                $sub->status = 'active';
+                $sub->grace_until = null;
+                $sub->grace_reason = null;
+                $sub->trial_ends_at = null;
+
+                if ($wasTrialOrPending) {
+                    $sub->custom_max_branches = null;
+                    $sub->custom_max_students = null;
+                }
+
+                if ($sub->plan && $sub->current_period_end->isPast()) {
+                    $sub->current_period_start = now()->toDateString();
+                    $sub->current_period_end = now()->addMonths($sub->plan->durationMonths())->toDateString();
+                } elseif ($invoice->billing_period_end->greaterThan($sub->current_period_end)) {
+                    $sub->current_period_start = $invoice->billing_period_start->toDateString();
+                    $sub->current_period_end = $invoice->billing_period_end->toDateString();
+                }
+
+                $sub->save();
+            }
+
+            Tenant::where('id', $locked->tenant_id)->update(['status' => 'active']);
+
+            $locked->update([
+                'status' => 'approved',
+                'reviewed_by_user_id' => $reviewer->id,
+                'reviewed_at' => now(),
+                'rejection_reason' => null,
+            ]);
+
+            PlatformAuditLog::create([
+                'actor_user_id' => $reviewer->id,
+                'tenant_id' => $locked->tenant_id,
+                'action' => 'payment_submission_approved',
+                'metadata' => [
+                    'submission_id' => $locked->id,
+                    'invoice_number' => $invoice->invoice_number,
+                    'reference' => $locked->transaction_reference,
+                    'amount_pkr' => (float) $locked->amount_pkr,
+                ],
+            ]);
+
+            return $payment;
+        });
+    }
+
+    public function rejectPaymentSubmission(
+        SubscriptionPaymentSubmission $submission,
+        string $reason,
+        User $reviewer
+    ): SubscriptionPaymentSubmission {
+        $trimmedReason = trim($reason);
+        if ($trimmedReason === '') {
+            throw new InvalidArgumentException('A rejection reason is required.');
+        }
+
+        return DB::transaction(function () use ($submission, $trimmedReason, $reviewer) {
+            PostgresTenantContext::set($submission->tenant_id);
+            $locked = SubscriptionPaymentSubmission::where('id', $submission->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status !== 'pending') {
+                throw new RuntimeException("Payment submission is already {$locked->status}.");
+            }
+
+            $locked->update([
+                'status' => 'rejected',
+                'rejection_reason' => $trimmedReason,
+                'reviewed_by_user_id' => $reviewer->id,
+                'reviewed_at' => now(),
+            ]);
+
+            PlatformAuditLog::create([
+                'actor_user_id' => $reviewer->id,
+                'tenant_id' => $locked->tenant_id,
+                'action' => 'payment_submission_rejected',
+                'metadata' => [
+                    'submission_id' => $locked->id,
+                    'reference' => $locked->transaction_reference,
+                    'reason' => $trimmedReason,
+                ],
+            ]);
+
+            return $locked->fresh(['tenant', 'invoice']);
+        });
+    }
+
+    public function generateDueRenewalInvoices(int $daysBeforeExpiry = 7): int
+    {
+        $cutoff = now()->addDays(max(0, $daysBeforeExpiry))->toDateString();
+
+        $dueSubs = TenantSubscription::withoutGlobalScopes()
+            ->with('plan')
+            ->where('status', 'active')
+            ->where('auto_renew', true)
+            ->whereDate('current_period_end', '<=', $cutoff)
+            ->get();
+
+        $createdCount = 0;
+
+        foreach ($dueSubs as $sub) {
+            if (!$sub->plan) {
+                continue;
+            }
+
+            $nextStart = $sub->current_period_end->copy()->toDateString();
+            $nextEnd = $sub->current_period_end->copy()->addMonths($sub->plan->durationMonths())->toDateString();
+
+            $exists = SubscriptionInvoice::withoutGlobalScopes()
+                ->where('tenant_id', $sub->tenant_id)
+                ->where('tenant_subscription_id', $sub->id)
+                ->whereDate('billing_period_start', $nextStart)
+                ->exists();
+
+            if ($exists) {
+                continue;
+            }
+
+            DB::transaction(function () use ($sub, $nextStart, $nextEnd, &$createdCount) {
+                PostgresTenantContext::set($sub->tenant_id);
+
+                $studentCount = Student::withoutGlobalScopes()
+                    ->where('tenant_id', $sub->tenant_id)
+                    ->where('status', 'active')
+                    ->count();
+
+                $base = (float) $sub->plan->price_pkr;
+                $perStudentRate = (float) $sub->plan->per_student_rate_pkr;
+                if ($sub->plan->isPerStudentRent()) {
+                    $overage = round($studentCount * $perStudentRate * $sub->plan->durationMonths(), 2);
+                } else {
+                    $overageStudents = max(0, $studentCount - $sub->effectiveMaxStudents());
+                    $overage = round($overageStudents * $perStudentRate, 2);
+                }
+
+                $total = max(0.00, round($base + $overage, 2));
+                $invNumber = 'SAAS-' . now()->format('Ym') . '-' . strtoupper(substr(uniqid(), -6));
+
+                SubscriptionInvoice::create([
+                    'tenant_id' => $sub->tenant_id,
+                    'tenant_subscription_id' => $sub->id,
+                    'invoice_number' => $invNumber,
+                    'billing_period_start' => $nextStart,
+                    'billing_period_end' => $nextEnd,
+                    'base_amount_pkr' => $base,
+                    'overage_amount_pkr' => $overage,
+                    'discount_amount_pkr' => 0.00,
+                    'total_amount_pkr' => $total,
+                    'active_student_count' => $studentCount,
+                    'due_date' => $nextStart,
+                    'status' => $total <= 0 ? 'paid' : 'unpaid',
+                    'paid_at' => $total <= 0 ? now() : null,
+                ]);
+
+                $createdCount++;
+            });
+        }
+
+        return $createdCount;
     }
 }

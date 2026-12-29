@@ -72,6 +72,12 @@ class TenantProvisioningService
 
             $onboardingCompleted = (bool) ($data['onboarding_completed'] ?? false);
             $onboardingStep = (int) ($data['onboarding_step'] ?? ($onboardingCompleted ? 9 : 1));
+            $activationMode = $data['activation_mode'] ?? null; // 'trial' | 'paid' | null (legacy active)
+            $initialTenantStatus = match ($activationMode) {
+                'trial' => 'trial',
+                'paid' => 'pending_verification',
+                default => 'active',
+            };
 
             $tenant = Tenant::updateOrCreate(
                 ['slug' => $slug],
@@ -79,7 +85,7 @@ class TenantProvisioningService
                     'name' => $data['name'],
                     'type' => $normalizedType,
                     'default_locale' => $data['default_locale'] ?? 'en',
-                    'status' => 'active',
+                    'status' => $initialTenantStatus,
                     'onboarding_step' => $onboardingStep,
                     'onboarding_completed' => $onboardingCompleted,
                     'settings' => $settings,
@@ -90,21 +96,45 @@ class TenantProvisioningService
             PostgresTenantContext::set($tenant->id);
             app(TenantContext::class)->setTenant($tenant);
 
-            // 2. Ensure default SaaS subscription plan & active subscription exist for quota tracking
+            // 2. Ensure default SaaS subscription plan & subscription exist for quota tracking
             (new SubscriptionPlanService())->seedDefaultPlans();
             $defaultPlanCode = $data['plan_code'] ?? 'growth';
             $defaultPlan = SubscriptionPlan::where('code', $defaultPlanCode)->first()
-                ?? SubscriptionPlan::where('is_active', true)->orderBy('price_pkr')->first();
+                ?? SubscriptionPlan::where('is_active', true)->orderBy('sort_order')->orderBy('price_pkr')->first();
 
+            $createdSubscription = null;
             if ($defaultPlan && !TenantSubscription::withoutGlobalScopes()->where('tenant_id', $tenant->id)->exists()) {
-                TenantSubscription::create([
-                    'tenant_id' => $tenant->id,
-                    'subscription_plan_id' => $defaultPlan->id,
-                    'status' => 'active',
-                    'current_period_start' => now()->toDateString(),
-                    'current_period_end' => now()->addMonth()->toDateString(),
-                    'auto_renew' => true,
-                ]);
+                if ($activationMode === 'trial') {
+                    $createdSubscription = TenantSubscription::create([
+                        'tenant_id' => $tenant->id,
+                        'subscription_plan_id' => $defaultPlan->id,
+                        'status' => 'trial',
+                        'trial_ends_at' => now()->addDays(14),
+                        'current_period_start' => now()->toDateString(),
+                        'current_period_end' => now()->addDays(14)->toDateString(),
+                        'custom_max_branches' => 1,
+                        'custom_max_students' => min(50, (int) $defaultPlan->max_students),
+                        'auto_renew' => true,
+                    ]);
+                } elseif ($activationMode === 'paid') {
+                    $createdSubscription = TenantSubscription::create([
+                        'tenant_id' => $tenant->id,
+                        'subscription_plan_id' => $defaultPlan->id,
+                        'status' => 'pending_verification',
+                        'current_period_start' => now()->toDateString(),
+                        'current_period_end' => now()->addMonths($defaultPlan->durationMonths())->toDateString(),
+                        'auto_renew' => true,
+                    ]);
+                } else {
+                    $createdSubscription = TenantSubscription::create([
+                        'tenant_id' => $tenant->id,
+                        'subscription_plan_id' => $defaultPlan->id,
+                        'status' => 'active',
+                        'current_period_start' => now()->toDateString(),
+                        'current_period_end' => now()->addMonths($defaultPlan->durationMonths())->toDateString(),
+                        'auto_renew' => true,
+                    ]);
+                }
             }
 
             // 3. Create Main Branch idempotently
@@ -256,12 +286,31 @@ class TenantProvisioningService
             // 10. Provision Invited Staff Users & Roles (Step 8)
             $invitedStaff = $this->provisionInvitedStaff($tenant, $branch, $data);
 
+            // 11. Generate initial SaaS invoice & payment verification submission if paid activation requested
+            if ($activationMode === 'paid' && $createdSubscription) {
+                $billing = app(\App\Modules\SuperAdmin\Services\SubscriptionBillingService::class);
+                $invoice = $billing->generateInvoice($createdSubscription);
+                if (!empty($data['payment_reference']) && (float) $invoice->total_amount_pkr > 0) {
+                    $billing->submitPaymentProof(
+                        $tenant,
+                        $invoice,
+                        $data['payment_method'] ?? 'bank_transfer',
+                        (string) $data['payment_reference'],
+                        (float) $invoice->total_amount_pkr,
+                        null,
+                        'Submitted during institute onboarding.',
+                        $owner
+                    );
+                }
+            }
+
             return [
                 'tenant' => $tenant,
                 'owner' => $owner,
                 'branch' => $branch,
                 'session' => $session,
                 'invited_staff' => $invitedStaff,
+                'subscription' => $createdSubscription,
             ];
         });
     }

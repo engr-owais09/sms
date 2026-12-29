@@ -17,6 +17,18 @@
     </div>
 
     <div class="p-6 sm:p-8">
+        <!-- Anti-abuse Honeypot -->
+        <div class="hidden" aria-hidden="true">
+            <label for="website_url_trap">Website</label>
+            <input id="website_url_trap" type="text" wire:model="websiteUrl" tabindex="-1" autocomplete="off">
+        </div>
+
+        @if($antiAbuseError)
+            <div class="mb-5 bg-rose-50 border border-rose-300 text-rose-900 px-4 py-3 rounded-lg text-sm">
+                ✕ {{ $antiAbuseError }}
+            </div>
+        @endif
+
         <!-- STEP 1: Institute Type Selection -->
         @if($currentStep === 1)
             <div>
@@ -70,6 +82,87 @@
                         </span>
                     </label>
                 </div>
+
+                @if(isset($plans) && $plans->isNotEmpty())
+                    <div class="mt-7 pt-6 border-t border-slate-200 space-y-4">
+                        <div>
+                            <h3 class="text-base font-bold text-slate-900">
+                                {{ __('sms.onboarding.plan_heading') }}
+                            </h3>
+                            <p class="text-xs text-slate-500 mt-0.5">
+                                {{ __('sms.onboarding.plan_subtitle') }}
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            @foreach($plans as $plan)
+                                <label class="p-4 border-2 rounded-xl cursor-pointer transition-all {{ $selectedPlanCode === $plan->code ? 'border-indigo-600 bg-indigo-50/40 shadow-sm' : 'border-slate-200 hover:border-slate-300' }}">
+                                    <input type="radio" wire:model.live="selectedPlanCode" value="{{ $plan->code }}" class="sr-only">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div>
+                                            <div class="font-bold text-sm text-slate-900"><bdi dir="ltr">{{ $plan->name }}</bdi></div>
+                                            <div class="text-[11px] text-slate-500 mt-0.5">{{ $plan->billingCycleLabel() }} · {{ $plan->pricingModelLabel() }}</div>
+                                        </div>
+                                        @if($selectedPlanCode === $plan->code)
+                                            <span class="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center text-xs shrink-0">✓</span>
+                                        @endif
+                                    </div>
+                                    <div class="mt-2 font-mono text-xs font-bold text-indigo-700" dir="ltr">
+                                        PKR {{ number_format((float) $plan->price_pkr, 0) }}
+                                        @if($plan->isPerStudentRent() && (float) $plan->per_student_rate_pkr > 0)
+                                            <span class="text-emerald-700">+ PKR {{ number_format((float) $plan->per_student_rate_pkr, 0) }}/stu/mo</span>
+                                        @endif
+                                    </div>
+                                    @if($plan->promo_badge)
+                                        <span class="inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900">
+                                            <bdi dir="ltr">{{ $plan->promo_badge }}</bdi>
+                                        </span>
+                                    @endif
+                                </label>
+                            @endforeach
+                        </div>
+
+                        <div class="pt-2 space-y-3">
+                            <div class="text-xs font-bold uppercase tracking-wider text-slate-600">
+                                {{ __('sms.onboarding.activation_heading') }}
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="p-3.5 border-2 rounded-xl cursor-pointer {{ $activationMode === 'trial' ? 'border-emerald-600 bg-emerald-50/40' : 'border-slate-200' }}">
+                                    <input type="radio" wire:model.live="activationMode" value="trial" class="sr-only">
+                                    <div class="font-bold text-sm text-slate-900">{{ __('sms.onboarding.mode_trial_title') }}</div>
+                                    <div class="text-[11px] text-slate-500 mt-0.5">{{ __('sms.onboarding.mode_trial_desc') }}</div>
+                                </label>
+                                <label class="p-3.5 border-2 rounded-xl cursor-pointer {{ $activationMode === 'paid' ? 'border-indigo-600 bg-indigo-50/40' : 'border-slate-200' }}">
+                                    <input type="radio" wire:model.live="activationMode" value="paid" class="sr-only">
+                                    <div class="font-bold text-sm text-slate-900">{{ __('sms.onboarding.mode_paid_title') }}</div>
+                                    <div class="text-[11px] text-slate-500 mt-0.5">{{ __('sms.onboarding.mode_paid_desc') }}</div>
+                                </label>
+                            </div>
+
+                            @if($activationMode === 'paid')
+                                <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-3">
+                                    <p class="text-xs text-amber-900">{{ __('sms.onboarding.paid_instructions') }}</p>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div>
+                                            <label for="onb_payment_method" class="block text-[11px] font-semibold text-slate-700 uppercase mb-1">{{ __('sms.onboarding.payment_method') }}</label>
+                                            <select id="onb_payment_method" wire:model.live="paymentMethod" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                                                <option value="bank_transfer">Bank Transfer</option>
+                                                <option value="jazzcash">JazzCash</option>
+                                                <option value="easypaisa">Easypaisa</option>
+                                                <option value="1bill">1Link 1Bill</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label for="onb_payment_ref" class="block text-[11px] font-semibold text-slate-700 uppercase mb-1">{{ __('sms.onboarding.payment_reference') }}</label>
+                                            <input id="onb_payment_ref" type="text" wire:model="paymentReference" dir="ltr" placeholder="e.g. TXN-98451230" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white font-mono">
+                                            @error('paymentReference') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+                        </div>
+                    </div>
+                @endif
             </div>
         @endif
 
@@ -95,7 +188,7 @@
                             <label class="block text-sm font-semibold text-slate-700 mb-1">{{ $isRtl ? 'ورک اسپیس سب ڈومین' : 'Workspace Subdomain (Slug)' }} *</label>
                             <div class="flex rounded-lg shadow-sm">
                                 <input type="text" wire:model="slug" class="flex-1 px-3.5 py-2.5 border border-slate-300 rounded-s-lg focus:ring-2 focus:ring-indigo-500" placeholder="beacon">
-                                <span class="inline-flex items-center px-3 rounded-e-lg border border-s-0 border-slate-300 bg-slate-50 text-slate-500 text-xs">.educore.test</span>
+                                <span dir="ltr" class="inline-flex items-center px-3 rounded-e-lg border border-s-0 border-slate-300 bg-slate-50 text-slate-500 text-xs">.{{ $baseDomain ?? config('app.base_domain', 'educore.test') }}</span>
                             </div>
                             @error('slug') <span class="text-xs text-rose-600">{{ $message }}</span> @enderror
                         </div>
@@ -319,6 +412,13 @@
                 <p class="text-sm text-slate-600 max-w-md mx-auto mb-6">
                     {{ $isRtl ? 'آپ کا تعلیمی پورٹل، ڈیٹابیس آئسولیشن، اور ابتدائی کلاسز کامیابی کے ساتھ تشکیل پا چکے ہیں۔' : 'Your isolated tenant database context, user roles, and initial templates have been seeded successfully.' }}
                 </p>
+
+                @if($activationMode === 'paid')
+                    <div class="bg-amber-50 border border-amber-300 text-amber-900 rounded-xl p-4 max-w-md mx-auto mb-5 text-start text-xs">
+                        <div class="font-bold text-sm mb-1">{{ __('sms.onboarding.pending_verification_title') }}</div>
+                        <p>{{ __('sms.onboarding.pending_verification_desc', ['ref' => $paymentReference]) }}</p>
+                    </div>
+                @endif
 
                 <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 max-w-md mx-auto mb-6 text-start">
                     <span class="block text-xs font-semibold text-indigo-700 uppercase tracking-wider mb-1">

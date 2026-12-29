@@ -291,7 +291,7 @@
                             </ul>
                         </div>
 
-                        <a href="{{ route('onboarding.index') }}" class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-white text-xs font-bold transition {{ $plan->promo_price_pkr !== null ? 'bg-amber-600 hover:bg-amber-700' : 'bg-slate-900 hover:bg-indigo-600' }}">
+                        <a href="{{ route('onboarding.index', ['plan' => $plan->code]) }}" class="w-full inline-flex items-center justify-center px-4 py-2.5 rounded-xl text-white text-xs font-bold transition {{ $plan->promo_price_pkr !== null ? 'bg-amber-600 hover:bg-amber-700' : 'bg-slate-900 hover:bg-indigo-600' }}">
                             {{ __('sms.landing.platform.choose_plan') }}
                         </a>
                     </div>

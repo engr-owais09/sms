@@ -14,7 +14,7 @@ class QuotaEnforcementService
     {
         return TenantSubscription::with('plan')
             ->where('tenant_id', $tenant->id)
-            ->whereIn('status', ['trial', 'active', 'past_due'])
+            ->whereIn('status', ['trial', 'active', 'past_due', 'pending_verification'])
             ->first();
     }
 

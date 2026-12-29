@@ -19,6 +19,9 @@ use App\Modules\Finance\Livewire\ExpenseAndRefundConsole;
 use App\Modules\Finance\Livewire\FeeStructureManager;
 use App\Modules\Finance\Livewire\GeneralLedgerExplorer;
 use App\Modules\Finance\Livewire\VoucherGenerationConsole;
+use App\Modules\Institute\Livewire\BranchManager;
+use App\Modules\Institute\Livewire\InstituteSettingsManager;
+use App\Modules\Institute\Livewire\TenantBillingPortal;
 use App\Modules\Institute\Livewire\TenantStaffManager;
 use App\Modules\Onboarding\Livewire\OnboardingWizard;
 use App\Modules\Student\Livewire\StudentAdmissionForm;
@@ -91,6 +94,9 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('student-admission-form', StudentAdmissionForm::class);
 
         Livewire::component('academic.academic-setup-manager', AcademicSetupManager::class);
+        Livewire::component('institute.branch-manager', BranchManager::class);
+        Livewire::component('institute.institute-settings-manager', InstituteSettingsManager::class);
+        Livewire::component('institute.tenant-billing-portal', TenantBillingPortal::class);
         Livewire::component('institute.tenant-staff-manager', TenantStaffManager::class);
         Livewire::component('finance.expense-and-refund-console', ExpenseAndRefundConsole::class);
         Livewire::component('exam.academy-assessment-manager', AcademyAssessmentManager::class);

@@ -125,4 +125,7 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    'allow_self_signup' => (bool) env('EDUCORE_ALLOW_SELF_SIGNUP', true),
+    'onboarding_max_per_hour' => (int) env('EDUCORE_ONBOARDING_MAX_PER_HOUR', 5),
+
 ];

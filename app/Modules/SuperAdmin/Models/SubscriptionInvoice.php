@@ -57,4 +57,9 @@ class SubscriptionInvoice extends Model
     {
         return $this->hasMany(SubscriptionPayment::class, 'subscription_invoice_id');
     }
+
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(SubscriptionPaymentSubmission::class, 'subscription_invoice_id');
+    }
 }

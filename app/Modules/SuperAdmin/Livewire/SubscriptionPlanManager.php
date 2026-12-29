@@ -4,12 +4,16 @@ namespace App\Modules\SuperAdmin\Livewire;
 
 use App\Modules\SuperAdmin\Models\SubscriptionPlan;
 use App\Modules\SuperAdmin\Services\SubscriptionPlanService;
+use Illuminate\Support\Facades\Log;
 use Livewire\Component;
 
 class SubscriptionPlanManager extends Component
 {
+    public ?string $editingPlanId = null;
+
     public string $code = '';
     public string $name = '';
+    public string $description = '';
     public string $billingCycle = 'monthly';
     public string $pricingModel = 'flat_overage';
     public float $pricePkr = 15000.00;
@@ -26,14 +30,47 @@ class SubscriptionPlanManager extends Component
 
     public function seedDefaults(): void
     {
+        $this->successMessage = null;
+        $this->errorMessage = null;
         (new SubscriptionPlanService())->seedDefaultPlans();
         $this->successMessage = 'Default SaaS plans seeded successfully!';
     }
 
     public function seedFlexibleCatalog(): void
     {
+        $this->successMessage = null;
+        $this->errorMessage = null;
         (new SubscriptionPlanService())->seedFlexibleAndMultiYearPlans();
         $this->successMessage = 'Flexible per-student and multi-year promotional plans seeded successfully!';
+    }
+
+    public function editPlan(string $planId): void
+    {
+        $this->successMessage = null;
+        $this->errorMessage = null;
+
+        $plan = SubscriptionPlan::findOrFail($planId);
+        $this->editingPlanId = $plan->id;
+        $this->code = $plan->code;
+        $this->name = $plan->name;
+        $this->description = $plan->description ?? '';
+        $this->billingCycle = $plan->billing_cycle;
+        $this->pricingModel = $plan->pricing_model ?? 'flat_overage';
+        $this->pricePkr = (float) $plan->price_pkr;
+        $this->perStudentRatePkr = (float) $plan->per_student_rate_pkr;
+        $this->promoBadge = $plan->promo_badge ?? '';
+        $this->promoPricePkr = $plan->promo_price_pkr !== null ? (float) $plan->promo_price_pkr : null;
+        $this->discountPercentage = (float) $plan->discount_percentage;
+        $this->maxBranches = (int) $plan->max_branches;
+        $this->maxStudents = (int) $plan->max_students;
+        $this->maxStaff = (int) $plan->max_staff;
+    }
+
+    public function cancelEdit(): void
+    {
+        $this->successMessage = null;
+        $this->errorMessage = null;
+        $this->resetForm();
     }
 
     public function createPlan(): void
@@ -41,8 +78,25 @@ class SubscriptionPlanManager extends Component
         $this->successMessage = null;
         $this->errorMessage = null;
 
-        if (!$this->code || !$this->name) {
+        $normalizedCode = strtolower(trim($this->code));
+        $trimmedName = trim($this->name);
+
+        if (!$normalizedCode || !$trimmedName) {
             $this->errorMessage = 'Plan Code and Name are required.';
+            return;
+        }
+
+        if ($this->pricePkr < 0 || $this->perStudentRatePkr < 0 || $this->maxBranches < 1 || $this->maxStudents < 1 || $this->maxStaff < 1) {
+            $this->errorMessage = 'Prices cannot be negative and capacity limits must be at least 1.';
+            return;
+        }
+
+        $duplicateQuery = SubscriptionPlan::where('code', $normalizedCode);
+        if ($this->editingPlanId) {
+            $duplicateQuery->where('id', '!=', $this->editingPlanId);
+        }
+        if ($duplicateQuery->exists()) {
+            $this->errorMessage = "Plan code '{$normalizedCode}' is already in use.";
             return;
         }
 
@@ -53,21 +107,33 @@ class SubscriptionPlanManager extends Component
             default => 1,
         };
 
+        $payload = [
+            'code' => $normalizedCode,
+            'name' => $trimmedName,
+            'description' => trim($this->description) !== '' ? trim($this->description) : null,
+            'billing_cycle' => $this->billingCycle,
+            'pricing_model' => $this->pricingModel,
+            'duration_months' => $durationMonths,
+            'price_pkr' => $this->pricePkr,
+            'per_student_rate_pkr' => $this->perStudentRatePkr,
+            'promo_badge' => trim($this->promoBadge) !== '' ? trim($this->promoBadge) : null,
+            'promo_price_pkr' => $this->promoPricePkr !== null && $this->promoPricePkr >= 0 ? $this->promoPricePkr : null,
+            'discount_percentage' => max(0, min(100, $this->discountPercentage)),
+            'max_branches' => $this->maxBranches,
+            'max_students' => $this->maxStudents,
+            'max_staff' => $this->maxStaff,
+        ];
+
         try {
-            SubscriptionPlan::create([
-                'code' => strtolower(trim($this->code)),
-                'name' => trim($this->name),
-                'billing_cycle' => $this->billingCycle,
-                'pricing_model' => $this->pricingModel,
-                'duration_months' => $durationMonths,
-                'price_pkr' => $this->pricePkr,
-                'per_student_rate_pkr' => $this->perStudentRatePkr,
-                'promo_badge' => trim($this->promoBadge) !== '' ? trim($this->promoBadge) : null,
-                'promo_price_pkr' => $this->promoPricePkr !== null && $this->promoPricePkr >= 0 ? $this->promoPricePkr : null,
-                'discount_percentage' => max(0, min(100, $this->discountPercentage)),
-                'max_branches' => $this->maxBranches,
-                'max_students' => $this->maxStudents,
-                'max_staff' => $this->maxStaff,
+            if ($this->editingPlanId) {
+                $plan = SubscriptionPlan::findOrFail($this->editingPlanId);
+                $plan->update($payload);
+                $this->resetForm();
+                $this->successMessage = 'Subscription plan updated successfully!';
+                return;
+            }
+
+            SubscriptionPlan::create(array_merge($payload, [
                 'features_json' => [
                     'finance' => true,
                     'attendance' => true,
@@ -75,23 +141,80 @@ class SubscriptionPlanManager extends Component
                     'bilingual_pdf' => true,
                 ],
                 'is_active' => true,
-            ]);
+            ]));
 
-            $this->code = '';
-            $this->name = '';
-            $this->promoBadge = '';
-            $this->promoPricePkr = null;
-            $this->discountPercentage = 0.00;
+            $this->resetForm();
             $this->successMessage = 'Subscription plan created successfully!';
         } catch (\Throwable $e) {
-            $this->errorMessage = 'Failed to create plan. Please verify the code is unique and values are valid.';
+            Log::error('Failed to save subscription plan.', [
+                'plan_id' => $this->editingPlanId,
+                'code' => $normalizedCode,
+                'exception' => $e->getMessage(),
+            ]);
+            $this->errorMessage = 'Failed to save plan. Please verify the code is unique and values are valid.';
         }
+    }
+
+    public function toggleActive(string $planId): void
+    {
+        $this->successMessage = null;
+        $this->errorMessage = null;
+
+        $plan = SubscriptionPlan::findOrFail($planId);
+        $plan->is_active = !$plan->is_active;
+        $plan->save();
+
+        $this->successMessage = $plan->is_active
+            ? "Plan '{$plan->name}' is now visible."
+            : "Plan '{$plan->name}' is now hidden from pricing and new assignments.";
+    }
+
+    public function deletePlan(string $planId): void
+    {
+        $this->successMessage = null;
+        $this->errorMessage = null;
+
+        $plan = SubscriptionPlan::withCount('subscriptions')->findOrFail($planId);
+        if ($plan->subscriptions_count > 0) {
+            $this->errorMessage = 'Cannot delete a plan currently assigned to institutes. Hide/deactivate it instead.';
+            return;
+        }
+
+        $name = $plan->name;
+        $plan->delete();
+
+        if ($this->editingPlanId === $planId) {
+            $this->resetForm();
+        }
+
+        $this->successMessage = "Plan '{$name}' deleted successfully.";
+    }
+
+    protected function resetForm(): void
+    {
+        $this->editingPlanId = null;
+        $this->code = '';
+        $this->name = '';
+        $this->description = '';
+        $this->billingCycle = 'monthly';
+        $this->pricingModel = 'flat_overage';
+        $this->pricePkr = 15000.00;
+        $this->perStudentRatePkr = 0.00;
+        $this->promoBadge = '';
+        $this->promoPricePkr = null;
+        $this->discountPercentage = 0.00;
+        $this->maxBranches = 1;
+        $this->maxStudents = 250;
+        $this->maxStaff = 30;
     }
 
     public function render()
     {
         return view('livewire.super-admin.subscription-plan-manager', [
-            'plans' => SubscriptionPlan::orderBy('sort_order')->orderBy('price_pkr')->get(),
+            'plans' => SubscriptionPlan::withCount('subscriptions')
+                ->orderBy('sort_order')
+                ->orderBy('price_pkr')
+                ->get(),
         ]);
     }
 }

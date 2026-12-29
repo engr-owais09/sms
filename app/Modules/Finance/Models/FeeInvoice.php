@@ -88,6 +88,11 @@ class FeeInvoice extends Model
         return $this->belongsTo(JournalEntry::class, 'journal_entry_id');
     }
 
+    public function paymentProofs(): HasMany
+    {
+        return $this->hasMany(StudentFeePaymentProof::class, 'fee_invoice_id');
+    }
+
     public function getBalanceAttribute(): float
     {
         return max(0.00, round((float) $this->total_amount - (float) $this->paid_amount, 2));

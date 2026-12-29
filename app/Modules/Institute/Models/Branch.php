@@ -65,6 +65,11 @@ class Branch extends Model
         return $this->hasMany(User::class, 'branch_id');
     }
 
+    public function students(): HasMany
+    {
+        return $this->hasMany(\App\Modules\Student\Models\Student::class, 'branch_id');
+    }
+
     public function isMainBranch(): bool
     {
         return $this->is_main;
