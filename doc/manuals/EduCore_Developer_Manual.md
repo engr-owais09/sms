@@ -152,10 +152,22 @@ php artisan migrate --database=pgsql --force
 php artisan db:seed --class=RoleAndPermissionSeeder
 php artisan educore:create-super-admin
 npm run build
-php artisan serve --host=127.0.0.1 --port=8000
+php artisan serve --host=127.0.0.1 --port=8088
 ```
 
-> **Windows Tip:** Add `127.0.0.1 pilot-lgs.localhost` only if needed; modern browsers resolve `*.localhost` to `127.0.0.1` automatically. `IdentifyTenantBySubdomain` supports `.localhost` in `local` and `testing` environments.
+> **Windows Tip:** Use port `8088` locally if port `8000` is used by another project. Add `127.0.0.1 pilot-lgs.localhost` only if needed; modern browsers resolve `*.localhost` to `127.0.0.1` automatically. `IdentifyTenantBySubdomain` supports `.localhost` in `local` and `testing` environments.
+
+### Checking PostgreSQL & Local Database Access (Windows)
+```powershell
+# Check or start local PostgreSQL service
+Get-Service *postgres*
+Start-Service postgresql-x64-16
+Test-NetConnection 127.0.0.1 -Port 5432
+
+# Connect via psql CLI (use educore_migrator for inspection; educore_app enforces RLS and hides rows without tenant context)
+& "C:\Program Files\PostgreSQL\16\bin\psql.exe" -h 127.0.0.1 -p 5432 -U educore_migrator -d educore_saas
+```
+For pgAdmin 4 / DBeaver, connect to `127.0.0.1:5432`, database `educore_saas`, username `educore_migrator`, using `DB_PASSWORD` from `.env`. Full instructions live in `doc/environment_setup.md`.
 
 ---
 
@@ -173,7 +185,7 @@ php artisan test tests/Feature/PdfAndFeeStructureRegressionTest.php
 ./vendor/bin/pint --test
 ```
 
-- **Current Baseline:** **211 tests passed, 0 failed, 1,619 assertions**.
+- **Current Baseline:** **223 tests passed, 0 failed, 1,821 assertions**.
 - **PostgreSQL Testing Requirements:**
   - Always check PostgreSQL `CHECK` constraints in migrations before inventing fixture values (e.g., `grading_scales.scale_type IN ('percentage', 'gpa')`, `exam_marks.status IN ('draft', 'submitted', 'verified')`).
   - Always test cross-tenant isolation (`404`/`403`) with **two** provisioned tenants wherever tenant-owned IDs appear in routes or Livewire actions.
@@ -231,6 +243,7 @@ The production Docker stack (`Dockerfile`, `docker-compose.yml`, `deploy/`) runs
 - Never run `migrate:fresh`, `migrate:reset`, `educore:seed-pilot`, or `docker compose down -v` in production.
 - For nested subdomains like `*.sms.jwonders.com`, the TLS certificate must explicitly cover both `sms.jwonders.com` and `*.sms.jwonders.com`.
 - Full server instructions: `deploy/DOCKER_SETUP.md` and `deploy/README.md`.
+- **Live DB Inspection:** Check status with `docker compose ps` and `docker compose exec postgres pg_isready -U educore_migrator -d educore_saas`. Connect via CLI (`docker compose exec postgres psql -U educore_migrator -d educore_saas`) or an SSH tunnel (`ssh -L 5433:127.0.0.1:5432 root@<SERVER_IP>`) to pgAdmin/DBeaver — never expose port `5432` publicly.
 
 ---
 
